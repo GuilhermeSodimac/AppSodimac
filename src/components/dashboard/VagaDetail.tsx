@@ -1,95 +1,137 @@
+import { useState } from "react";
 import {
   FUNIL_ORDEM, contarPorStatus, contarPorMotivo,
   estatPretensao, ativos, descartados, formatBRL,
 } from "@/lib/vagas-data";
-import { useVagasStore, type Vaga, type Criticidade, type Risco } from "@/lib/vagas-store";
+import { useVagasStore, type Vaga, type Criticidade, type Risco, type ChartRow } from "@/lib/vagas-store";
 import { Kpi, Funnel, BarChart, EditableField, Section } from "./primitives";
 import { Button } from "@/components/ui/button";
+import { EditableCard, CardEditDialog, FieldRow, RowsEditor } from "./EditableCard";
 
 export function VagaDetail({ vaga }: { vaga: Vaga }) {
   const setCfg = useVagasStore((s) => s.setCfg);
   const setMeta = useVagasStore((s) => s.setVagaMeta);
+  const setOverrides = useVagasStore((s) => s.setOverrides);
   const removeVaga = useVagasStore((s) => s.removeVaga);
 
   const total = vaga.candidatos.length;
   const stByStatus = contarPorStatus(vaga.candidatos);
-  const motivos = contarPorMotivo(vaga.candidatos).slice(0, 6);
+  const motivosCalc = contarPorMotivo(vaga.candidatos).slice(0, 6).map(m => ({ label: m.motivo, value: m.total }));
   const pret = estatPretensao(vaga.candidatos);
   const at = ativos(vaga.candidatos);
   const desc = descartados(vaga.candidatos);
   const cfg = vaga.cfg;
+  const ov = vaga.overrides ?? {};
 
-  const funilData = FUNIL_ORDEM
-    .map((label): { label: string; value: number } | null => {
+  // KPIs (com overrides)
+  const kpiOv = ov.kpis ?? {};
+  const k = {
+    mapeados: kpiOv.mapeados ?? String(total),
+    andamento: kpiOv.andamento ?? String(at),
+    descartados: kpiOv.descartados ?? String(desc),
+    semRetorno: kpiOv.semRetorno ?? String(stByStatus.find(s => s.status === "Sem retorno")?.total ?? 0),
+    pretensaoMediana: kpiOv.pretensaoMediana ?? (pret ? formatBRL(pret.mediana) : "—"),
+    conversao: kpiOv.conversao ?? (total ? `${((at / total) * 100).toFixed(1)}%` : "—"),
+  };
+
+  const funilCalc: ChartRow[] = FUNIL_ORDEM
+    .map((label): ChartRow | null => {
       if (label === "Mapeados") return { label: "Mapeados", value: total };
       const f = stByStatus.find((s) => s.status === label);
       return f ? { label: label as string, value: f.total } : null;
     })
-    .filter((x): x is { label: string; value: number } => x !== null && x.value > 0);
+    .filter((x): x is ChartRow => x !== null && x.value > 0);
+  const funilData = ov.funil ?? funilCalc;
+  const motivosData = ov.motivos ?? motivosCalc;
 
   const riscoTone = cfg.risco === "Crítico" ? "danger" : cfg.risco === "Alto" ? "warn" : cfg.risco === "Moderado" ? "info" : "success";
 
+  // dialogs
+  const [openHeader, setOpenHeader] = useState(false);
+  const [openKpis, setOpenKpis] = useState(false);
+  const [openFunil, setOpenFunil] = useState(false);
+  const [openMotivos, setOpenMotivos] = useState(false);
+  const [openCenario, setOpenCenario] = useState(false);
+  const [openPontos, setOpenPontos] = useState(false);
+
+  // local draft for funil/motivos so user can cancel
+  const [funilDraft, setFunilDraft] = useState<ChartRow[]>(funilData);
+  const [motivosDraft, setMotivosDraft] = useState<ChartRow[]>(motivosData);
+  const [kpiDraft, setKpiDraft] = useState(k);
+
   return (
     <div className="space-y-8">
-      <div className="card-elev navy-grad p-6 md:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <div className="text-xs uppercase tracking-[0.2em] opacity-70">Reporte individual</div>
-            <EditableField value={vaga.nome} onChange={(v) => setMeta(vaga.id, { nome: v })} className="text-3xl md:text-4xl font-semibold !bg-transparent !text-white" />
-            <div className="mt-2 flex flex-wrap gap-2 text-xs items-center">
-              <span className="rounded-full bg-white/10 px-3 py-1">
-                <EditableField value={vaga.area} onChange={(v) => setMeta(vaga.id, { area: v })} className="!text-white" />
-              </span>
-              <span className="rounded-full bg-white/10 px-3 py-1">
-                <EditableField value={vaga.senioridade} onChange={(v) => setMeta(vaga.id, { senioridade: v })} className="!text-white" />
-              </span>
-              <SelectChip label="Criticidade" value={cfg.criticidade} options={["Crítica","Alta","Média","Baixa"]} onChange={(v) => setCfg(vaga.id, { criticidade: v as Criticidade })} />
-              <SelectChip label="Risco" value={cfg.risco} options={["Crítico","Alto","Moderado","Baixo"]} onChange={(v) => setCfg(vaga.id, { risco: v as Risco })} />
+      <EditableCard onOpenEditor={() => setOpenHeader(true)} title="Editar reporte individual">
+        <div className="card-elev navy-grad p-6 md:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="text-xs uppercase tracking-[0.2em] opacity-70">Reporte individual</div>
+              <EditableField value={vaga.nome} onChange={(v) => setMeta(vaga.id, { nome: v })} className="text-3xl md:text-4xl font-semibold !bg-transparent !text-white" />
+              <div className="mt-2 flex flex-wrap gap-2 text-xs items-center">
+                <span className="rounded-full bg-white/10 px-3 py-1">
+                  <EditableField value={vaga.area} onChange={(v) => setMeta(vaga.id, { area: v })} className="!text-white" />
+                </span>
+                <span className="rounded-full bg-white/10 px-3 py-1">
+                  <EditableField value={vaga.senioridade} onChange={(v) => setMeta(vaga.id, { senioridade: v })} className="!text-white" />
+                </span>
+                <SelectChip label="Criticidade" value={cfg.criticidade} options={["Crítica","Alta","Média","Baixa"]} onChange={(v) => setCfg(vaga.id, { criticidade: v as Criticidade })} />
+                <SelectChip label="Risco" value={cfg.risco} options={["Crítico","Alto","Moderado","Baixo"]} onChange={(v) => setCfg(vaga.id, { risco: v as Risco })} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+              <Meta label="Solicitante" value={cfg.solicitante} onChange={(v) => setCfg(vaga.id, { solicitante: v })} />
+              <Meta label="Responsável RH" value={cfg.responsavel} onChange={(v) => setCfg(vaga.id, { responsavel: v })} />
+              <Meta label="Modelo" value={cfg.modelo} onChange={(v) => setCfg(vaga.id, { modelo: v })} />
+              <Meta label="Localidade" value={cfg.localidade} onChange={(v) => setCfg(vaga.id, { localidade: v })} />
+              <Meta label="Prazo" value={cfg.prazo} onChange={(v) => setCfg(vaga.id, { prazo: v })} />
+              <Meta label="Próximo passo" value={cfg.proximoPasso} onChange={(v) => setCfg(vaga.id, { proximoPasso: v })} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
-            <Meta label="Solicitante" value={cfg.solicitante} onChange={(v) => setCfg(vaga.id, { solicitante: v })} />
-            <Meta label="Responsável RH" value={cfg.responsavel} onChange={(v) => setCfg(vaga.id, { responsavel: v })} />
-            <Meta label="Modelo" value={cfg.modelo} onChange={(v) => setCfg(vaga.id, { modelo: v })} />
-            <Meta label="Localidade" value={cfg.localidade} onChange={(v) => setCfg(vaga.id, { localidade: v })} />
-            <Meta label="Prazo" value={cfg.prazo} onChange={(v) => setCfg(vaga.id, { prazo: v })} />
-            <Meta label="Próximo passo" value={cfg.proximoPasso} onChange={(v) => setCfg(vaga.id, { proximoPasso: v })} />
+        </div>
+      </EditableCard>
+
+      <EditableCard onOpenEditor={() => { setKpiDraft(k); setOpenKpis(true); }} title="Editar indicadores">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <Kpi label="Mapeados" value={k.mapeados} tone="navy" />
+          <Kpi label="Em andamento" value={k.andamento} tone="success" hint="Agendar + Entrevistas + Pendente" />
+          <Kpi label="Descartados" value={k.descartados} tone="danger" hint="Sem interesse, reprovado, fora do perfil" />
+          <Kpi label="Sem retorno" value={k.semRetorno} tone="warn" />
+          <Kpi label="Pretensão mediana" value={k.pretensaoMediana} tone="info" hint={pret ? `${pret.n} infos` : "Sem dados"} />
+          <Kpi label="Conversão p/ entrevista" value={k.conversao} tone={riscoTone} />
+        </div>
+      </EditableCard>
+
+      <Section title="Cenário atual" subtitle="Editável — clique no texto ou no lápis para alterar">
+        <EditableCard onOpenEditor={() => setOpenCenario(true)} title="Editar cenário">
+          <div className="card-elev p-6 pr-12">
+            <EditableField multiline value={cfg.cenario} onChange={(v) => setCfg(vaga.id, { cenario: v })} />
           </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <Kpi label="Mapeados" value={total} tone="navy" />
-        <Kpi label="Em andamento" value={at} tone="success" hint="Agendar + Entrevistas + Pendente" />
-        <Kpi label="Descartados" value={desc} tone="danger" hint="Sem interesse, reprovado, fora do perfil" />
-        <Kpi label="Sem retorno" value={stByStatus.find(s => s.status === "Sem retorno")?.total ?? 0} tone="warn" />
-        <Kpi label="Pretensão mediana" value={pret ? formatBRL(pret.mediana) : "—"} tone="info" hint={pret ? `${pret.n} infos` : "Sem dados"} />
-        <Kpi label="Conversão p/ entrevista" value={total ? `${((at / total) * 100).toFixed(1)}%` : "—"} tone={riscoTone} />
-      </div>
-
-      <Section title="Cenário atual" subtitle="Editável — clique no texto para alterar">
-        <div className="card-elev p-6">
-          <EditableField multiline value={cfg.cenario} onChange={(v) => setCfg(vaga.id, { cenario: v })} />
-        </div>
+        </EditableCard>
       </Section>
 
       <div className="grid md:grid-cols-2 gap-6">
-        <div className="card-elev p-6">
-          <h3 className="text-base font-semibold">Funil do processo</h3>
-          <p className="text-xs text-muted-foreground mb-4">Distribuição real dos candidatos por etapa</p>
-          {funilData.length ? <Funnel data={funilData} /> : <Empty />}
-        </div>
-        <div className="card-elev p-6">
-          <h3 className="text-base font-semibold">Principais motivos</h3>
-          <p className="text-xs text-muted-foreground mb-4">Motivos de descarte / não avanço</p>
-          {motivos.length ? <BarChart data={motivos.map(m => ({ label: m.motivo, value: m.total }))} colorVar="--color-accent" /> : <Empty />}
-        </div>
+        <EditableCard onOpenEditor={() => { setFunilDraft(funilData); setOpenFunil(true); }} title="Editar funil">
+          <div className="card-elev p-6 pr-12">
+            <h3 className="text-base font-semibold">Funil do processo</h3>
+            <p className="text-xs text-muted-foreground mb-4">Distribuição real dos candidatos por etapa</p>
+            {funilData.length ? <Funnel data={funilData} /> : <Empty />}
+          </div>
+        </EditableCard>
+        <EditableCard onOpenEditor={() => { setMotivosDraft(motivosData); setOpenMotivos(true); }} title="Editar motivos">
+          <div className="card-elev p-6 pr-12">
+            <h3 className="text-base font-semibold">Principais motivos</h3>
+            <p className="text-xs text-muted-foreground mb-4">Motivos de descarte / não avanço</p>
+            {motivosData.length ? <BarChart data={motivosData} colorVar="--color-accent" /> : <Empty />}
+          </div>
+        </EditableCard>
       </div>
 
       <Section title="Pontos de atenção">
-        <div className="card-elev p-5 border-l-4 border-l-warn">
-          <EditableField multiline value={cfg.pontosAtencao} onChange={(v) => setCfg(vaga.id, { pontosAtencao: v })} />
-        </div>
+        <EditableCard onOpenEditor={() => setOpenPontos(true)} title="Editar pontos de atenção">
+          <div className="card-elev p-5 pr-12 border-l-4 border-l-warn">
+            <EditableField multiline value={cfg.pontosAtencao} onChange={(v) => setCfg(vaga.id, { pontosAtencao: v })} />
+          </div>
+        </EditableCard>
       </Section>
 
       {pret && (
@@ -108,6 +150,58 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
           Remover esta vaga
         </Button>
       </div>
+
+      {/* DIALOGS */}
+      <CardEditDialog open={openHeader} onOpenChange={setOpenHeader} title="Editar reporte individual"
+        onSave={() => {}}>
+        <FieldRow label="Nome da vaga" value={vaga.nome} onChange={(v) => setMeta(vaga.id, { nome: v })} />
+        <FieldRow label="Área" value={vaga.area} onChange={(v) => setMeta(vaga.id, { area: v })} />
+        <FieldRow label="Senioridade" value={vaga.senioridade} onChange={(v) => setMeta(vaga.id, { senioridade: v })} />
+        <FieldRow label="Solicitante" value={cfg.solicitante} onChange={(v) => setCfg(vaga.id, { solicitante: v })} />
+        <FieldRow label="Responsável RH" value={cfg.responsavel} onChange={(v) => setCfg(vaga.id, { responsavel: v })} />
+        <FieldRow label="Modelo" value={cfg.modelo} onChange={(v) => setCfg(vaga.id, { modelo: v })} />
+        <FieldRow label="Localidade" value={cfg.localidade} onChange={(v) => setCfg(vaga.id, { localidade: v })} />
+        <FieldRow label="Prazo" value={cfg.prazo} onChange={(v) => setCfg(vaga.id, { prazo: v })} />
+        <FieldRow label="Próximo passo" value={cfg.proximoPasso} onChange={(v) => setCfg(vaga.id, { proximoPasso: v })} />
+      </CardEditDialog>
+
+      <CardEditDialog open={openKpis} onOpenChange={setOpenKpis} title="Editar indicadores"
+        onSave={() => setOverrides(vaga.id, { kpis: kpiDraft })}>
+        <p className="text-xs text-muted-foreground">Os valores aqui sobrescrevem os calculados a partir da planilha. Apague o campo e salve para voltar ao calculado.</p>
+        <FieldRow label="Mapeados" value={kpiDraft.mapeados} onChange={(v) => setKpiDraft({ ...kpiDraft, mapeados: v })} />
+        <FieldRow label="Em andamento" value={kpiDraft.andamento} onChange={(v) => setKpiDraft({ ...kpiDraft, andamento: v })} />
+        <FieldRow label="Descartados" value={kpiDraft.descartados} onChange={(v) => setKpiDraft({ ...kpiDraft, descartados: v })} />
+        <FieldRow label="Sem retorno" value={kpiDraft.semRetorno} onChange={(v) => setKpiDraft({ ...kpiDraft, semRetorno: v })} />
+        <FieldRow label="Pretensão mediana" value={kpiDraft.pretensaoMediana} onChange={(v) => setKpiDraft({ ...kpiDraft, pretensaoMediana: v })} />
+        <FieldRow label="Conversão p/ entrevista" value={kpiDraft.conversao} onChange={(v) => setKpiDraft({ ...kpiDraft, conversao: v })} />
+      </CardEditDialog>
+
+      <CardEditDialog open={openFunil} onOpenChange={setOpenFunil} title="Editar funil do processo"
+        onSave={() => setOverrides(vaga.id, { funil: funilDraft })}>
+        <RowsEditor rows={funilDraft} setRows={setFunilDraft} />
+      </CardEditDialog>
+
+      <CardEditDialog open={openMotivos} onOpenChange={setOpenMotivos} title="Editar principais motivos"
+        onSave={() => setOverrides(vaga.id, { motivos: motivosDraft })}>
+        <RowsEditor rows={motivosDraft} setRows={setMotivosDraft} />
+      </CardEditDialog>
+
+      <CardEditDialog open={openCenario} onOpenChange={setOpenCenario} title="Editar cenário atual">
+        <textarea
+          value={cfg.cenario}
+          onChange={(e) => setCfg(vaga.id, { cenario: e.target.value })}
+          className="w-full min-h-[180px] rounded-md border p-3 text-sm"
+        />
+      </CardEditDialog>
+
+      <CardEditDialog open={openPontos} onOpenChange={setOpenPontos} title="Editar pontos de atenção">
+        <p className="text-xs text-muted-foreground">Um por linha.</p>
+        <textarea
+          value={cfg.pontosAtencao}
+          onChange={(e) => setCfg(vaga.id, { pontosAtencao: e.target.value })}
+          className="w-full min-h-[180px] rounded-md border p-3 text-sm"
+        />
+      </CardEditDialog>
     </div>
   );
 }
@@ -135,5 +229,5 @@ function SelectChip({ label, value, options, onChange }: { label: string; value:
 }
 
 function Empty() {
-  return <div className="text-sm text-muted-foreground py-8 text-center">Sem dados ainda — importe a planilha para popular.</div>;
+  return <div className="text-sm text-muted-foreground py-8 text-center">Sem dados ainda — importe a planilha ou clique no lápis para editar.</div>;
 }

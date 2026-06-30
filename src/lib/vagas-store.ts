@@ -19,6 +19,14 @@ export type Cfg = {
   pontosAtencao: string; // multiline (uma linha = um ponto)
 };
 
+export type KpiOverrides = Partial<Record<"mapeados"|"andamento"|"descartados"|"semRetorno"|"pretensaoMediana"|"conversao", string>>;
+export type ChartRow = { label: string; value: number };
+export type Overrides = {
+  kpis?: KpiOverrides;
+  funil?: ChartRow[];
+  motivos?: ChartRow[];
+};
+
 export type Vaga = {
   id: string;
   nome: string;
@@ -26,6 +34,7 @@ export type Vaga = {
   senioridade: string;
   cfg: Cfg;
   candidatos: Candidato[];
+  overrides?: Overrides;
 };
 
 type State = {
@@ -33,12 +42,14 @@ type State = {
   textos: Record<string, string>;
   setVagaMeta: (id: string, patch: Partial<Pick<Vaga, "nome" | "area" | "senioridade">>) => void;
   setCfg: (id: string, patch: Partial<Cfg>) => void;
+  setOverrides: (id: string, patch: Partial<Overrides>) => void;
   addVaga: (v: Vaga) => void;
   removeVaga: (id: string) => void;
   upsertVagaFromImport: (id: string, data: Partial<Vaga> & { candidatos: Candidato[] }) => void;
   setTexto: (key: string, value: string) => void;
   resetAll: () => void;
 };
+
 
 const CFG_FIN: Cfg = {
   cenario:
@@ -130,6 +141,8 @@ export const useVagasStore = create<State>()(
         set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, ...patch } : v)) })),
       setCfg: (id, patch) =>
         set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, cfg: { ...v.cfg, ...patch } } : v)) })),
+      setOverrides: (id, patch) =>
+        set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, overrides: { ...(v.overrides ?? {}), ...patch } } : v)) })),
       addVaga: (v) => set((s) => ({ vagas: [...s.vagas, v] })),
       removeVaga: (id) => set((s) => ({ vagas: s.vagas.filter((v) => v.id !== id) })),
       upsertVagaFromImport: (id, data) =>
