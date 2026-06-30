@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { supabase } from "@/integrations/supabase/client";
 import type { Candidato } from "./vagas-data";
 import { VAGAS } from "./vagas-data";
 
@@ -16,10 +16,13 @@ export type Cfg = {
   localidade: string;
   prazo: string;
   proximoPasso: string;
-  pontosAtencao: string; // multiline (uma linha = um ponto)
+  pontosAtencao: string;
 };
 
-export type KpiOverrides = Partial<Record<"mapeados"|"andamento"|"descartados"|"semRetorno"|"pretensaoMediana"|"conversao", string>>;
+export type KpiOverrides = Partial<Record<
+  "mapeados" | "andamento" | "descartados" | "semRetorno" | "pretensaoMediana" | "conversao",
+  string
+>>;
 export type ChartRow = { label: string; value: number };
 export type Overrides = {
   kpis?: KpiOverrides;
@@ -35,21 +38,8 @@ export type Vaga = {
   cfg: Cfg;
   candidatos: Candidato[];
   overrides?: Overrides;
+  ordem?: number;
 };
-
-type State = {
-  vagas: Vaga[];
-  textos: Record<string, string>;
-  setVagaMeta: (id: string, patch: Partial<Pick<Vaga, "nome" | "area" | "senioridade">>) => void;
-  setCfg: (id: string, patch: Partial<Cfg>) => void;
-  setOverrides: (id: string, patch: Partial<Overrides>) => void;
-  addVaga: (v: Vaga) => void;
-  removeVaga: (id: string) => void;
-  upsertVagaFromImport: (id: string, data: Partial<Vaga> & { candidatos: Candidato[] }) => void;
-  setTexto: (key: string, value: string) => void;
-  resetAll: () => void;
-};
-
 
 const CFG_FIN: Cfg = {
   cenario:
@@ -106,15 +96,13 @@ const CFG_AB: Cfg = {
   ].join("\n"),
 };
 
-function seed(): Vaga[] {
-  return [
-    { id: "fin", nome: VAGAS.fin.nome, area: VAGAS.fin.area, senioridade: VAGAS.fin.senioridade, cfg: CFG_FIN, candidatos: VAGAS.fin.candidatos },
-    { id: "rs", nome: VAGAS.rs.nome, area: VAGAS.rs.area, senioridade: VAGAS.rs.senioridade, cfg: CFG_RS, candidatos: VAGAS.rs.candidatos },
-    { id: "ab", nome: VAGAS.ab.nome, area: VAGAS.ab.area, senioridade: VAGAS.ab.senioridade, cfg: CFG_AB, candidatos: VAGAS.ab.candidatos },
-  ];
-}
+export const SEED_VAGAS: Vaga[] = [
+  { id: "fin", nome: VAGAS.fin.nome, area: VAGAS.fin.area, senioridade: VAGAS.fin.senioridade, cfg: CFG_FIN, candidatos: VAGAS.fin.candidatos, ordem: 0 },
+  { id: "rs", nome: VAGAS.rs.nome, area: VAGAS.rs.area, senioridade: VAGAS.rs.senioridade, cfg: CFG_RS, candidatos: VAGAS.rs.candidatos, ordem: 1 },
+  { id: "ab", nome: VAGAS.ab.nome, area: VAGAS.ab.area, senioridade: VAGAS.ab.senioridade, cfg: CFG_AB, candidatos: VAGAS.ab.candidatos, ordem: 2 },
+];
 
-const SEED_TEXTOS: Record<string, string> = {
+export const SEED_TEXTOS: Record<string, string> = {
   "header.eyebrow": "People Analytics • Talent Acquisition",
   "header.title": "Reporte Executivo de Vagas Estratégicas",
   "header.subtitle": "Dashboard executivo de mapeamento de vagas — editável.",
@@ -132,61 +120,254 @@ const SEED_TEXTOS: Record<string, string> = {
   ].join("\n"),
 };
 
-export const useVagasStore = create<State>()(
-  persist(
-    (set) => ({
-      vagas: seed(),
-      textos: SEED_TEXTOS,
-      setVagaMeta: (id, patch) =>
-        set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, ...patch } : v)) })),
-      setCfg: (id, patch) =>
-        set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, cfg: { ...v.cfg, ...patch } } : v)) })),
-      setOverrides: (id, patch) =>
-        set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, overrides: { ...(v.overrides ?? {}), ...patch } } : v)) })),
-      addVaga: (v) => set((s) => ({ vagas: [...s.vagas, v] })),
-      removeVaga: (id) => set((s) => ({ vagas: s.vagas.filter((v) => v.id !== id) })),
-      upsertVagaFromImport: (id, data) =>
-        set((s) => {
-          const idx = s.vagas.findIndex((v) => v.id === id);
-          if (idx >= 0) {
-            const copy = [...s.vagas];
-            copy[idx] = { ...copy[idx], ...data, candidatos: data.candidatos };
-            return { vagas: copy };
-          }
-          const nova: Vaga = {
-            id,
-            nome: data.nome ?? id,
-            area: data.area ?? "—",
-            senioridade: data.senioridade ?? "—",
-            cfg: data.cfg ?? {
-              cenario: `${data.candidatos.length} candidatos importados. Cenário a ser preenchido.`,
-              criticidade: "Média",
-              risco: "Moderado",
-              solicitante: "—",
-              responsavel: "—",
-              modelo: "—",
-              localidade: "—",
-              prazo: "—",
-              proximoPasso: "Definir próximos passos",
-              pontosAtencao: "Adicione aqui os pontos de atenção desta vaga.",
-            },
-            candidatos: data.candidatos,
-          };
-          return { vagas: [...s.vagas, nova] };
-        }),
-      setTexto: (key, value) => set((s) => ({ textos: { ...s.textos, [key]: value } })),
-      resetAll: () => set({ vagas: seed(), textos: SEED_TEXTOS }),
-    }),
-    { name: "vagas-store-v1" },
-  ),
-);
+type State = {
+  vagas: Vaga[];
+  textos: Record<string, string>;
+  loaded: boolean;
+  setVagaMeta: (id: string, patch: Partial<Pick<Vaga, "nome" | "area" | "senioridade">>) => Promise<void>;
+  setCfg: (id: string, patch: Partial<Cfg>) => Promise<void>;
+  setOverrides: (id: string, patch: Partial<Overrides>) => Promise<void>;
+  addVaga: (v: Vaga) => Promise<void>;
+  removeVaga: (id: string) => Promise<void>;
+  upsertVagaFromImport: (id: string, data: Partial<Vaga> & { candidatos: Candidato[] }) => Promise<void>;
+  setTexto: (key: string, value: string) => Promise<void>;
+  resetAll: () => Promise<void>;
+};
+
+// untyped helper because generated types may not include the new tables yet
+const db = supabase as unknown as {
+  from: (t: string) => {
+    select: (s?: string) => {
+      order?: (col: string, opts: { ascending: boolean }) => Promise<{ data: unknown[] | null; error: unknown }>;
+    } & Promise<{ data: unknown[] | null; error: unknown }>;
+    insert: (rows: unknown) => Promise<{ data: unknown; error: unknown }>;
+    update: (patch: unknown) => { eq: (c: string, v: string) => Promise<{ data: unknown; error: unknown }> };
+    upsert: (rows: unknown) => Promise<{ data: unknown; error: unknown }>;
+    delete: () => { eq: (c: string, v: string) => Promise<{ data: unknown; error: unknown }>; neq: (c: string, v: string) => Promise<{ data: unknown; error: unknown }> };
+  };
+  channel: (n: string) => {
+    on: (type: string, filter: unknown, cb: (p: { eventType: string; new: unknown; old: unknown }) => void) => {
+      on: (type: string, filter: unknown, cb: (p: { eventType: string; new: unknown; old: unknown }) => void) => { subscribe: () => unknown };
+      subscribe: () => unknown;
+    };
+  };
+  removeChannel: (c: unknown) => unknown;
+};
+
+type Row = {
+  id: string;
+  nome: string;
+  area: string;
+  senioridade: string;
+  cfg: Cfg;
+  candidatos: Candidato[];
+  overrides: Overrides;
+  ordem: number;
+};
+
+function rowToVaga(r: Row): Vaga {
+  return {
+    id: r.id,
+    nome: r.nome,
+    area: r.area,
+    senioridade: r.senioridade,
+    cfg: r.cfg ?? ({} as Cfg),
+    candidatos: Array.isArray(r.candidatos) ? r.candidatos : [],
+    overrides: r.overrides ?? {},
+    ordem: r.ordem ?? 0,
+  };
+}
+
+export const useVagasStore = create<State>((set, get) => ({
+  vagas: [],
+  textos: {},
+  loaded: false,
+
+  setVagaMeta: async (id, patch) => {
+    set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, ...patch } : v)) }));
+    await db.from("vagas").update(patch).eq("id", id);
+  },
+
+  setCfg: async (id, patch) => {
+    const cur = get().vagas.find((v) => v.id === id);
+    if (!cur) return;
+    const cfg = { ...cur.cfg, ...patch };
+    set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, cfg } : v)) }));
+    await db.from("vagas").update({ cfg }).eq("id", id);
+  },
+
+  setOverrides: async (id, patch) => {
+    const cur = get().vagas.find((v) => v.id === id);
+    if (!cur) return;
+    const overrides = { ...(cur.overrides ?? {}), ...patch };
+    set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, overrides } : v)) }));
+    await db.from("vagas").update({ overrides }).eq("id", id);
+  },
+
+  addVaga: async (v) => {
+    const ordem = v.ordem ?? get().vagas.length;
+    set((s) => ({ vagas: [...s.vagas, { ...v, ordem }] }));
+    await db.from("vagas").insert({
+      id: v.id, nome: v.nome, area: v.area, senioridade: v.senioridade,
+      cfg: v.cfg, candidatos: v.candidatos, overrides: v.overrides ?? {}, ordem,
+    });
+  },
+
+  removeVaga: async (id) => {
+    set((s) => ({ vagas: s.vagas.filter((v) => v.id !== id) }));
+    await db.from("vagas").delete().eq("id", id);
+  },
+
+  upsertVagaFromImport: async (id, data) => {
+    const existing = get().vagas.find((v) => v.id === id);
+    const merged: Vaga = existing
+      ? { ...existing, ...data, candidatos: data.candidatos }
+      : {
+          id,
+          nome: data.nome ?? id,
+          area: data.area ?? "—",
+          senioridade: data.senioridade ?? "—",
+          cfg: data.cfg ?? {
+            cenario: `${data.candidatos.length} candidatos importados. Cenário a ser preenchido.`,
+            criticidade: "Média",
+            risco: "Moderado",
+            solicitante: "—",
+            responsavel: "—",
+            modelo: "—",
+            localidade: "—",
+            prazo: "—",
+            proximoPasso: "Definir próximos passos",
+            pontosAtencao: "Adicione aqui os pontos de atenção desta vaga.",
+          },
+          candidatos: data.candidatos,
+          overrides: {},
+          ordem: get().vagas.length,
+        };
+    set((s) => {
+      const idx = s.vagas.findIndex((v) => v.id === id);
+      const copy = [...s.vagas];
+      if (idx >= 0) copy[idx] = merged;
+      else copy.push(merged);
+      return { vagas: copy };
+    });
+    await db.from("vagas").upsert({
+      id: merged.id, nome: merged.nome, area: merged.area, senioridade: merged.senioridade,
+      cfg: merged.cfg, candidatos: merged.candidatos, overrides: merged.overrides ?? {}, ordem: merged.ordem ?? 0,
+    });
+  },
+
+  setTexto: async (key, value) => {
+    set((s) => ({ textos: { ...s.textos, [key]: value } }));
+    await db.from("textos").upsert({ key, value });
+  },
+
+  resetAll: async () => {
+    await db.from("vagas").delete().neq("id", "__never__");
+    await db.from("textos").delete().neq("key", "__never__");
+    set({ vagas: [], textos: {} });
+    await seedIfEmpty(true);
+  },
+}));
+
+let syncStarted = false;
+let syncChannel: unknown = null;
+
+export async function initSync() {
+  if (syncStarted) return;
+  syncStarted = true;
+
+  const [vagasRes, textosRes] = await Promise.all([
+    db.from("vagas").select("*"),
+    db.from("textos").select("*"),
+  ]);
+  const vagasRows = ((vagasRes as unknown as { data: Row[] | null }).data ?? []).sort(
+    (a, b) => (a.ordem ?? 0) - (b.ordem ?? 0),
+  );
+  const textosRows = ((textosRes as unknown as { data: { key: string; value: string }[] | null }).data ?? []);
+
+  useVagasStore.setState({
+    vagas: vagasRows.map(rowToVaga),
+    textos: Object.fromEntries(textosRows.map((r) => [r.key, r.value])),
+    loaded: true,
+  });
+
+  await seedIfEmpty(false);
+
+  syncChannel = db.channel("dashboard-sync")
+    .on("postgres_changes" as never, { event: "*", schema: "public", table: "vagas" } as never, (payload) => {
+      if (payload.eventType === "DELETE") {
+        const id = (payload.old as { id: string }).id;
+        useVagasStore.setState((s) => ({ vagas: s.vagas.filter((v) => v.id !== id) }));
+      } else {
+        const row = payload.new as Row;
+        useVagasStore.setState((s) => {
+          const idx = s.vagas.findIndex((v) => v.id === row.id);
+          const v = rowToVaga(row);
+          const copy = [...s.vagas];
+          if (idx >= 0) copy[idx] = v;
+          else copy.push(v);
+          copy.sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+          return { vagas: copy };
+        });
+      }
+    })
+    .on("postgres_changes" as never, { event: "*", schema: "public", table: "textos" } as never, (payload) => {
+      if (payload.eventType === "DELETE") {
+        const key = (payload.old as { key: string }).key;
+        useVagasStore.setState((s) => {
+          const t = { ...s.textos };
+          delete t[key];
+          return { textos: t };
+        });
+      } else {
+        const row = payload.new as { key: string; value: string };
+        useVagasStore.setState((s) => ({ textos: { ...s.textos, [row.key]: row.value } }));
+      }
+    })
+    .subscribe();
+}
+
+export function teardownSync() {
+  if (syncChannel) db.removeChannel(syncChannel);
+  syncChannel = null;
+  syncStarted = false;
+}
+
+async function seedIfEmpty(force: boolean) {
+  const s = useVagasStore.getState();
+  if (!force && (s.vagas.length > 0 || Object.keys(s.textos).length > 0)) return;
+  const vagasIns = SEED_VAGAS.map((v, i) => ({
+    id: v.id, nome: v.nome, area: v.area, senioridade: v.senioridade,
+    cfg: v.cfg, candidatos: v.candidatos, overrides: {}, ordem: i,
+  }));
+  const textosIns = Object.entries(SEED_TEXTOS).map(([key, value]) => ({ key, value }));
+  // Silently fails for non-editors due to RLS — fine.
+  await Promise.all([
+    db.from("vagas").upsert(vagasIns),
+    db.from("textos").upsert(textosIns),
+  ]);
+  const [vagasRes, textosRes] = await Promise.all([
+    db.from("vagas").select("*"),
+    db.from("textos").select("*"),
+  ]);
+  const vagasRows = ((vagasRes as unknown as { data: Row[] | null }).data ?? []).sort(
+    (a, b) => (a.ordem ?? 0) - (b.ordem ?? 0),
+  );
+  const textosRows = ((textosRes as unknown as { data: { key: string; value: string }[] | null }).data ?? []);
+  useVagasStore.setState({
+    vagas: vagasRows.map(rowToVaga),
+    textos: Object.fromEntries(textosRows.map((r) => [r.key, r.value])),
+  });
+}
 
 export function slugify(s: string) {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "")
-    .slice(0, 40) || `vaga-${Date.now()}`;
+  return (
+    s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "")
+      .slice(0, 40) || `vaga-${Date.now()}`
+  );
 }
