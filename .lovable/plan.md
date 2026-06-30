@@ -1,76 +1,96 @@
-## Parte 1 — Ajustes solicitados no site
 
-Em cada aba de vaga (GG Financeiro, R&S Sênior, GG Abastecimento), no componente `VagaDetail`:
+## Resposta rápida à sua dúvida
 
-- **Remover** o bloco "Impacto para o negócio".
-- **Remover** o bloco "Cenário" duplicado (manter apenas um campo **"Cenário atual"** editável, que substitui o texto longo do antigo `resumo`).
-- **Remover** o gráfico/seção "Distribuição por status".
+Sim, exatamente isso. A ideia é ter no topo do dashboard um botão **"Importar planilha"**. Você arrasta um arquivo `.xlsx` no formato padrão e o site:
 
-Resultado: cada vaga passa a ter um único campo de texto editável "Cenário atual" + funil + motivos de descarte + pontos de atenção + próximos passos + (se houver) pretensão x budget.
+1. Lê a planilha direto no navegador (sem backend, sem upload pra lugar nenhum).
+2. Identifica cada vaga presente na planilha (por uma coluna `Vaga`).
+3. Cria automaticamente uma aba/sessão pra cada vaga, com o mesmo layout (KPIs, funil, motivos, pretensão).
+4. Salva tudo no `localStorage` do seu navegador, então fica persistido entre visitas até você importar uma nova planilha ou apagar.
 
-Arquivos afetados:
-- `src/components/dashboard/VagaDetail.tsx` (remover seções)
-- `src/routes/index.tsx` (limpar campos `impacto` e `resumo` das constantes `CFG_FIN`, `CFG_RS`, `CFG_AB`, mantendo `cenario`)
+Você também poderá criar uma vaga **manualmente**, respondendo um formulário no próprio site (sem precisar de planilha), caso queira adicionar uma vaga avulsa.
 
 ---
 
-## Parte 2 — Integração com planilha de mapeamento
+## O que vai ser feito
 
-Hoje os dados estão fixos em `src/lib/vagas-data.ts`. Para que novas vagas/candidatos entrem automaticamente, há dois caminhos. Recomendo o **A** (site) por ser o mais próximo do que você já tem.
+### 1. Ajustes pontuais no layout atual
+- **Remover** a tabela "Próximos passos" de cada vaga (em `VagaDetail.tsx`).
+- **Funil + Principais motivos lado a lado**: hoje já estão em grid `lg:col-span-3 / col-span-2`. Vou ajustar para ficarem **lado a lado a partir de telas médias (`md:`)** com proporção mais equilibrada (1:1), e garantir que no mobile empilhem.
 
-### Opção A — Site lê uma planilha viva (recomendado)
+### 2. Edição livre de TODO texto do site
+Hoje só alguns campos usam `EditableField`. Vou estender pra que **todo** texto visível seja editável inline (clicar → editar → salvar):
+- Títulos das abas (nomes das vagas)
+- Cabeçalho da vaga (nome, área, senioridade, badges)
+- Metadados (solicitante, responsável, modelo, localidade, prazo, próximo passo)
+- Cenário atual, pontos de atenção
+- Textos da Visão Executiva e do Plano de Ação consolidado
+- Rótulos dos KPIs (opcional — confirmar)
 
-Três sub-opções, da mais simples para a mais robusta:
+Todas as edições ficam salvas no `localStorage` (mesma store dos dados importados).
 
-**A1. Upload manual de Excel no próprio dashboard** *(sem backend, mais simples)*
-- Botão "Importar planilha" no topo do site.
-- Usa a lib `xlsx` (SheetJS) para ler `.xlsx` direto no navegador.
-- O arquivo é parseado em memória e popula o dashboard; opcionalmente salvo no `localStorage` para persistir entre sessões.
-- Vantagem: zero infraestrutura, você arrasta a planilha atualizada quando quiser.
-- Limite: cada usuário precisa subir o arquivo; não é multi-usuário.
+### 3. Vagas dinâmicas (adicionar / remover sessões)
+Hoje as 3 vagas estão fixas em `src/routes/index.tsx` (`CFG_FIN`, `CFG_RS`, `CFG_AB`) e em `src/lib/vagas-data.ts`. Vou refatorar para um **store único** (Zustand + persist no localStorage) com a forma:
 
-**A2. Google Sheets como fonte de verdade** *(colaborativo)*
-- Você mantém a planilha no Google Sheets com colunas padronizadas (Vaga, Candidato, Status, Pretensão, Motivo de descarte, etc.).
-- O site lê via Google Sheets API a cada carregamento.
-- Vantagem: várias pessoas editam a planilha, dashboard sempre atualizado.
-- Requer: conectar o Google Sheets (connector) + uma server function que baixa as linhas.
+```
+vagas: [
+  { id, nome, area, senioridade, cfg: {...}, candidatos: [...] }
+]
+```
 
-**A3. Banco de dados (Lovable Cloud) + tela de cadastro** *(mais escalável)*
-- Tabelas `vagas` e `candidatos` no Lovable Cloud.
-- Telas internas para cadastrar/editar vagas e candidatos (ou importar a planilha uma vez).
-- Vantagem: histórico, autenticação, múltiplos usuários, edição inline persistente.
-- Mais trabalho de implementação.
+A barra de navegação passa a ser gerada a partir desse array. Adicionar/remover vaga = adicionar/remover item.
 
-Em qualquer das três, é preciso fixar um **schema de colunas** da planilha (ex.: `vaga`, `area`, `nome`, `status`, `pretensao`, `motivo_descarte`, `observacoes`) — assim o parser sabe como mapear cada linha. Toda a lógica de funil, KPIs e gráficos continua igual; só muda a fonte dos dados.
+### 4. Duas formas de adicionar uma nova vaga
 
-### Opção B — PowerPoint regenerado a partir da planilha
+**A) Upload de planilha** (botão "Importar planilha")
+- Lib `xlsx` (SheetJS), parse no navegador.
+- Schema esperado (uma linha por candidato):
 
-O PowerPoint atual foi gerado por script (`/tmp/gen-pptx.mjs`) a partir dos dados em código. Para integrar com planilha:
+| Coluna | Obrigatório | Exemplo |
+|---|---|---|
+| `Vaga` | sim | GG Financeiro |
+| `Area` | não | Financeiro |
+| `Senioridade` | não | Gerência Geral |
+| `Candidato` | sim | Nome |
+| `Status` | sim | Entrevista RH / Agendar com RH / Sem retorno / Reprovado / ... |
+| `Motivo` | não | Pretensão acima do teto |
+| `Pretensao` | não | 18000 |
+| `Observacoes` | não | livre |
 
-**B1. Botão "Exportar PowerPoint" no site** *(recomendado se for por A1/A2/A3)*
-- Adicionamos no dashboard um botão que gera o `.pptx` no navegador (via `pptxgenjs`) usando os dados já carregados.
-- Você atualiza a planilha → o site recarrega → clica "Exportar PowerPoint" → baixa o `.pptx` atualizado.
-- Mantém tudo editável no PowerPoint depois.
+- Comportamento: se a `Vaga` já existir no store, **atualiza** os candidatos; se for nova, **cria** uma nova aba com layout padrão e textos placeholder editáveis.
+- Vou disponibilizar um botão **"Baixar modelo de planilha"** que gera um `.xlsx` em branco com esses headers, pra você ter o template oficial.
 
-**B2. Script offline (sem site)**
-- Você me envia a planilha atualizada no chat e eu regenero o `.pptx`.
-- Simples, mas manual e dependente de me chamar a cada atualização.
+**B) Formulário "Nova vaga"** (botão "+ Adicionar vaga")
+- Modal com perguntas: nome da vaga, área, senioridade, solicitante, responsável, modelo, localidade, prazo, cenário atual, pontos de atenção (lista), criticidade, risco.
+- Sem candidatos no início — você pode subir uma planilha depois só pra essa vaga, ou os KPIs ficam zerados até ter dados.
 
-**B3. PowerPoint lendo a planilha diretamente**
-- Tecnicamente possível com Power Query dentro do próprio PowerPoint/Excel vinculado, mas frágil e não recomendo — perde o design editável que entregamos.
+### 5. Botão "Exportar PowerPoint"
+Já que tudo vira dinâmico, adiciono no topo um botão que gera o `.pptx` na hora com `pptxgenjs`, refletindo o estado atual (vagas importadas + edições). Mantém a mesma identidade visual do PPT que já entreguei.
+
+### 6. Botões de manutenção
+- **Limpar tudo** (volta ao estado inicial)
+- **Exportar dados** (baixa um JSON com o estado, pra backup)
+- **Importar dados** (sobe o JSON de volta)
 
 ---
 
-## Minha recomendação
+## Onde mexo
 
-1. **Agora**: aplicar os ajustes da Parte 1 (remover impacto, unificar cenário, remover distribuição por status).
-2. **Em seguida**: implementar **A1 (upload de Excel no site)** + **B1 (botão exportar PowerPoint)**. Cobre 90% do caso de uso, sem depender de backend nem de conexões externas, e te dá autonomia total para atualizar vagas.
-3. Se depois quiser colaboração ao vivo, migramos para **A2 (Google Sheets)** ou **A3 (Lovable Cloud)**.
+- `src/lib/vagas-store.ts` (novo) — Zustand store com persist.
+- `src/lib/xlsx-parser.ts` (novo) — parser da planilha + gerador de modelo.
+- `src/lib/pptx-export.ts` (novo) — geração do PPT no navegador.
+- `src/components/dashboard/Toolbar.tsx` (novo) — botões topo (Importar / Nova vaga / Exportar PPT / Modelo / Limpar).
+- `src/components/dashboard/NovaVagaDialog.tsx` (novo) — formulário.
+- `src/components/dashboard/VagaDetail.tsx` — remover "Próximos passos", funil+motivos lado a lado, ler do store, textos 100% editáveis.
+- `src/components/dashboard/Consolidado.tsx` e `PlanoAcao.tsx` — ler do store, textos editáveis.
+- `src/routes/index.tsx` — abas geradas dinamicamente, mover constantes pro seed inicial do store.
+- `src/lib/vagas-data.ts` — mantido só com tipos e helpers de cálculo; dados viram seed.
+- `package.json` — adicionar `xlsx`, `zustand`, `pptxgenjs`.
 
 ---
 
-## Perguntas antes de eu implementar
+## Confirmações antes de implementar
 
-1. Confirma os ajustes da Parte 1 como descritos?
-2. Para a integração, seguimos com **A1 + B1** (upload de Excel + exportar PPTX no próprio site)? Ou prefere Google Sheets / banco de dados?
-3. Se for A1, você consegue me enviar uma planilha-exemplo (mesmo a atual) para eu fixar o **schema de colunas** que o site vai esperar?
+1. Confirma o **schema da planilha** acima (1 linha por candidato, colunas listadas)? Se você já tem um formato fixo diferente, me passa um exemplo (mesmo só os headers) que eu adapto o parser pra ele.
+2. Pra "adicionar vaga via formulário", os campos que listei (nome, área, senioridade, solicitante, responsável, modelo, localidade, prazo, cenário, pontos de atenção, criticidade, risco) cobrem o que você precisa, ou quer adicionar/remover algum?
+3. Os dados das 3 vagas atuais (Financeiro, R&S, Abastecimento) viram **seed inicial** (aparecem na primeira visita, e você pode editar/apagar). Ok?

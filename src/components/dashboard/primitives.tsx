@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode } from "react";
+import { useVagasStore } from "@/lib/vagas-store";
 
 export function Kpi({
   label, value, hint, tone = "default",
@@ -66,7 +67,7 @@ export function Funnel({ data }: { data: { label: string; value: number }[] }) {
         const hue = 260 - i * 8;
         return (
           <div key={d.label} className="flex items-center gap-3">
-            <div className="w-44 shrink-0 text-sm text-foreground/80">{d.label}</div>
+            <div className="w-40 shrink-0 text-sm text-foreground/80 truncate">{d.label}</div>
             <div className="relative h-9 flex-1 rounded-md bg-muted overflow-hidden">
               <div
                 className="absolute inset-y-0 left-0 flex items-center justify-end px-3 text-xs font-semibold text-white"
@@ -82,27 +83,42 @@ export function Funnel({ data }: { data: { label: string; value: number }[] }) {
   );
 }
 
+/** Controlled editable field. Pass value + onChange (recommended).
+ *  If no onChange given, it renders as read-only text styled as editable. */
 export function EditableField({
-  value: initial, multiline = false, className = "",
-}: { value: string; multiline?: boolean; className?: string }) {
-  const [v, setV] = useState(initial);
+  value, onChange, multiline = false, className = "", placeholder,
+}: { value: string; onChange?: (v: string) => void; multiline?: boolean; className?: string; placeholder?: string }) {
+  if (!onChange) {
+    return <span className={className}>{value}</span>;
+  }
   if (multiline) {
     return (
       <textarea
-        value={v}
-        onChange={(e) => setV(e.target.value)}
-        className={`w-full resize-none rounded-md border border-transparent bg-transparent p-2 text-sm leading-relaxed outline-none transition focus:border-border focus:bg-muted ${className}`}
-        rows={Math.max(3, v.split("\n").length)}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className={`w-full resize-none rounded-md border border-transparent bg-transparent p-2 text-sm leading-relaxed outline-none transition hover:bg-muted/40 focus:border-border focus:bg-muted ${className}`}
+        rows={Math.max(3, value.split("\n").length)}
       />
     );
   }
   return (
     <input
-      value={v}
-      onChange={(e) => setV(e.target.value)}
-      className={`w-full rounded-md border border-transparent bg-transparent px-2 py-1 text-sm outline-none transition focus:border-border focus:bg-muted ${className}`}
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      className={`w-full rounded-md border border-transparent bg-transparent px-2 py-1 text-sm outline-none transition hover:bg-muted/40 focus:border-border focus:bg-muted ${className}`}
     />
   );
+}
+
+/** Editable text bound to the store by key. */
+export function EditableText({
+  k, multiline, className, placeholder,
+}: { k: string; multiline?: boolean; className?: string; placeholder?: string }) {
+  const value = useVagasStore((s) => s.textos[k] ?? "");
+  const setTexto = useVagasStore((s) => s.setTexto);
+  return <EditableField value={value} onChange={(v) => setTexto(k, v)} multiline={multiline} className={className} placeholder={placeholder} />;
 }
 
 export function Section({ title, subtitle, children, action }: { title: string; subtitle?: string; children: ReactNode; action?: ReactNode }) {
