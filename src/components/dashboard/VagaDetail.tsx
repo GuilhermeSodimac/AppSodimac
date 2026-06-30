@@ -29,13 +29,13 @@ export function VagaDetail({ vaga, cfg }: { vaga: VagaInfo; cfg: ResumoConfig })
   const desc = descartados(vaga.candidatos);
 
   // Funil ordenado
-  const funilData = FUNIL_ORDEM
-    .map((label) => {
-      if (label === "Mapeados") return { label, value: total };
+  const funilData: { label: string; value: number }[] = FUNIL_ORDEM
+    .map((label): { label: string; value: number } | null => {
+      if (label === "Mapeados") return { label: "Mapeados", value: total };
       const f = stByStatus.find((s) => s.status === label);
-      return f ? { label, value: f.total } : null;
+      return f ? { label: label as string, value: f.total } : null;
     })
-    .filter((x): x is { label: string; value: number } => !!x && x.value > 0);
+    .filter((x): x is { label: string; value: number } => x !== null && x.value > 0);
 
   const riscoTone = cfg.risco === "Crítico" ? "danger" : cfg.risco === "Alto" ? "warn" : cfg.risco === "Moderado" ? "info" : "success";
 
