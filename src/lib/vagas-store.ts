@@ -141,6 +141,8 @@ export const useVagasStore = create<State>()(
         set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, ...patch } : v)) })),
       setCfg: (id, patch) =>
         set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, cfg: { ...v.cfg, ...patch } } : v)) })),
+      setOverrides: (id, patch) =>
+        set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, overrides: { ...(v.overrides ?? {}), ...patch } } : v)) })),
       addVaga: (v) => set((s) => ({ vagas: [...s.vagas, v] })),
       removeVaga: (id) => set((s) => ({ vagas: s.vagas.filter((v) => v.id !== id) })),
       upsertVagaFromImport: (id, data) =>
