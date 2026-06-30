@@ -1,96 +1,101 @@
 
-## Resposta rápida à sua dúvida
+# Plano — Talent Analytics v2
 
-Sim, exatamente isso. A ideia é ter no topo do dashboard um botão **"Importar planilha"**. Você arrasta um arquivo `.xlsx` no formato padrão e o site:
+Reorganização grande do app mantendo dados, identidade visual (navy/branco), importação, exportações e edição inline já existentes. Antes de codar, alinhar 4 pontos abaixo.
 
-1. Lê a planilha direto no navegador (sem backend, sem upload pra lugar nenhum).
-2. Identifica cada vaga presente na planilha (por uma coluna `Vaga`).
-3. Cria automaticamente uma aba/sessão pra cada vaga, com o mesmo layout (KPIs, funil, motivos, pretensão).
-4. Salva tudo no `localStorage` do seu navegador, então fica persistido entre visitas até você importar uma nova planilha ou apagar.
+## Perguntas rápidas antes de começar
+1. **Perfis de usuário**: posso usar os papéis `admin`, `editor`, `viewer` (substituindo o atual `editor` único)? O primeiro usuário vira `admin` automaticamente (como hoje vira editor).
+2. **Atribuição de vagas a usuários**: o Editor enxerga *todas* as vagas ou só as vagas onde o `Responsável RH` bate com o nome dele? (Recomendo: todas — atribuição por responsável fica só como filtro, não como permissão, pra não travar operação.)
+3. **Filtros por Responsável RH em Plano de Ação e Exportações**: confirmo que devem filtrar também o PPTX/Excel? (Vou assumir que sim.)
+4. **Cargo / Responsável RH no cadastro de usuário**: posso amarrar o campo "Responsável RH" do usuário ao mesmo nome usado nas vagas (para futura atribuição automática)? Só metadado por enquanto, sem regra de permissão.
 
-Você também poderá criar uma vaga **manualmente**, respondendo um formulário no próprio site (sem precisar de planilha), caso queira adicionar uma vaga avulsa.
+Se não responder, sigo com as suposições acima.
 
----
+## Arquitetura
 
-## O que vai ser feito
+### Backend (migrações Supabase)
+- **`app_role`**: adicionar valores `'admin'` e `'viewer'` ao enum existente (`'editor'` já existe).
+- **`profiles`** (novo): `user_id (PK, FK auth.users)`, `nome`, `cargo`, `responsavel_rh`, `status ('ativo'|'inativo')`. RLS: leitura para autenticados; escrita só admin (via `has_role`).
+- **`claim_admin()`** (nova RPC, security definer): se não existir admin, promove o chamador a admin. Mantém `claim_editor` por compat.
+- **Funções admin** (`admin_set_role`, `admin_set_status`): security definer, só admin pode invocar — para gerenciar papéis e ativar/inativar usuários sem expor service role.
+- **Gating de login**: trigger ou checagem no app que bloqueia usuário `inativo`.
+- Habilitar Realtime em `profiles` e `user_roles`.
 
-### 1. Ajustes pontuais no layout atual
-- **Remover** a tabela "Próximos passos" de cada vaga (em `VagaDetail.tsx`).
-- **Funil + Principais motivos lado a lado**: hoje já estão em grid `lg:col-span-3 / col-span-2`. Vou ajustar para ficarem **lado a lado a partir de telas médias (`md:`)** com proporção mais equilibrada (1:1), e garantir que no mobile empilhem.
-
-### 2. Edição livre de TODO texto do site
-Hoje só alguns campos usam `EditableField`. Vou estender pra que **todo** texto visível seja editável inline (clicar → editar → salvar):
-- Títulos das abas (nomes das vagas)
-- Cabeçalho da vaga (nome, área, senioridade, badges)
-- Metadados (solicitante, responsável, modelo, localidade, prazo, próximo passo)
-- Cenário atual, pontos de atenção
-- Textos da Visão Executiva e do Plano de Ação consolidado
-- Rótulos dos KPIs (opcional — confirmar)
-
-Todas as edições ficam salvas no `localStorage` (mesma store dos dados importados).
-
-### 3. Vagas dinâmicas (adicionar / remover sessões)
-Hoje as 3 vagas estão fixas em `src/routes/index.tsx` (`CFG_FIN`, `CFG_RS`, `CFG_AB`) e em `src/lib/vagas-data.ts`. Vou refatorar para um **store único** (Zustand + persist no localStorage) com a forma:
-
+### Frontend — nova estrutura de rotas
+Migrar pra sidebar com TanStack Router file-based:
 ```
-vagas: [
-  { id, nome, area, senioridade, cfg: {...}, candidatos: [...] }
-]
+/                      → redireciona a /executivo
+/executivo             → Visão Executiva (header rico, KPIs, comparativo)
+/vagas                 → Gestão de Vagas (tabela + filtros + busca)
+/vagas/$id             → Detalhe individual da vaga
+/plano-acao            → Plano de Ação
+/importacao            → Importar planilha (com preview e validação)
+/admin/usuarios        → Lista + cadastro/edição (só admin)
+/admin/configuracoes   → Reset, dados gerais
+/auth                  → login (já existe)
 ```
+Tudo dentro de `_authenticated/`. Layout raiz com `SidebarProvider` (shadcn sidebar) + header fino com: filtro global de Responsável RH, modo Visualização/Edição, menu de usuário.
 
-A barra de navegação passa a ser gerada a partir desse array. Adicionar/remover vaga = adicionar/remover item.
+### Estado global
+- **`useFilterStore`** (novo, zustand): `responsavelRH`, `modoEdicao (bool)`. Persistido em sessionStorage.
+- **`useAuthStore`** estendido: `role: 'admin'|'editor'|'viewer'|null`, helpers `canEdit()`, `canAdmin()`.
+- **`useVagasStore`**: sem mudança estrutural; adicionar selector `vagasFiltradas()` que aplica `responsavelRH`.
 
-### 4. Duas formas de adicionar uma nova vaga
+## Telas
 
-**A) Upload de planilha** (botão "Importar planilha")
-- Lib `xlsx` (SheetJS), parse no navegador.
-- Schema esperado (uma linha por candidato):
+### Visão Executiva (`/executivo`)
+Header navy aproveitado: título, subtítulo dinâmico ("12 vagas — 3 críticas — filtro: João Silva"), data, responsável, resumo executivo editável. KPIs consolidados (Vagas analisadas, Críticas, Mapeados, Andamento, Descartados, Sem retorno, Conversão, Pretensão mediana) com cores semânticas. Quadro comparativo das vagas filtradas. Estado vazio elegante.
 
-| Coluna | Obrigatório | Exemplo |
-|---|---|---|
-| `Vaga` | sim | GG Financeiro |
-| `Area` | não | Financeiro |
-| `Senioridade` | não | Gerência Geral |
-| `Candidato` | sim | Nome |
-| `Status` | sim | Entrevista RH / Agendar com RH / Sem retorno / Reprovado / ... |
-| `Motivo` | não | Pretensão acima do teto |
-| `Pretensao` | não | 18000 |
-| `Observacoes` | não | livre |
+### Gestão de Vagas (`/vagas`)
+- Toolbar: busca, filtros (Responsável RH, status, criticidade, risco, área, etapa), botão "+ Nova vaga".
+- Tabela responsiva com colunas pedidas + ações (abrir, editar, excluir).
+- Em telas menores: vira lista de cards.
+- Botão "ir para detalhe" navega a `/vagas/$id`.
 
-- Comportamento: se a `Vaga` já existir no store, **atualiza** os candidatos; se for nova, **cria** uma nova aba com layout padrão e textos placeholder editáveis.
-- Vou disponibilizar um botão **"Baixar modelo de planilha"** que gera um `.xlsx` em branco com esses headers, pra você ter o template oficial.
+### Detalhe da Vaga (`/vagas/$id`)
+Mantém o layout atual (header navy, KPIs, funil + motivos lado a lado, cenário, pontos de atenção, pretensão) reorganizado em seções claras. Adicionar blocos editáveis: Principais desafios, Impacto, Riscos, Próximos passos, Observações.
 
-**B) Formulário "Nova vaga"** (botão "+ Adicionar vaga")
-- Modal com perguntas: nome da vaga, área, senioridade, solicitante, responsável, modelo, localidade, prazo, cenário atual, pontos de atenção (lista), criticidade, risco.
-- Sem candidatos no início — você pode subir uma planilha depois só pra essa vaga, ou os KPIs ficam zerados até ter dados.
+### Plano de Ação (`/plano-acao`)
+Respeita filtro global.
 
-### 5. Botão "Exportar PowerPoint"
-Já que tudo vira dinâmico, adiciono no topo um botão que gera o `.pptx` na hora com `pptxgenjs`, refletindo o estado atual (vagas importadas + edições). Mantém a mesma identidade visual do PPT que já entreguei.
+### Admin → Usuários (`/admin/usuarios`)
+- Lista com filtros (nome, e-mail, perfil, status) e badge do papel.
+- Dialog "Novo usuário": nome, e-mail, cargo, responsável RH, perfil, status. Cria via `supabase.auth.admin.inviteUserByEmail` chamando uma server function admin (usa `supabaseAdmin` dentro do handler, gated por `has_role('admin')`).
+- Editar usuário: muda perfil/status via RPCs `admin_set_role`/`admin_set_status`.
+- Inativar = `status='inativo'` (bloqueia login no app + nada de hard delete).
 
-### 6. Botões de manutenção
-- **Limpar tudo** (volta ao estado inicial)
-- **Exportar dados** (baixa um JSON com o estado, pra backup)
-- **Importar dados** (sobe o JSON de volta)
+### Modo Visualização / Edição
+Toggle no header (só visível pra admin/editor). Quando OFF: `EditableField` renderiza como texto puro, lápis some, dialogs de edição bloqueados. Quando ON: campos ganham borda destacada, aparece barra fixa "Você está editando — alterações são salvas automaticamente". Viewer nunca vê o toggle.
 
----
+### Filtro global Responsável RH
+Dropdown fixo no header. Opções derivadas de `vagas[].cfg.responsavel` + "Todos" + "Responsável não informado". Aplica em todas as telas e nas exportações.
 
-## Onde mexo
+## Componentes novos
+- `src/components/layout/AppSidebar.tsx`
+- `src/components/layout/AppHeader.tsx` (filtro global + modo edição + user menu)
+- `src/components/admin/UsersTable.tsx`, `UserDialog.tsx`
+- `src/components/vagas/VagasTable.tsx`, `VagasFilters.tsx`
+- `src/lib/filter-store.ts`, `src/lib/admin.functions.ts`, `src/lib/profiles-store.ts`
+- Rotas: `_authenticated/route.tsx` (layout com sidebar), `executivo.tsx`, `vagas.index.tsx`, `vagas.$id.tsx`, `plano-acao.tsx`, `importacao.tsx`, `admin.usuarios.tsx`, `admin.configuracoes.tsx`
 
-- `src/lib/vagas-store.ts` (novo) — Zustand store com persist.
-- `src/lib/xlsx-parser.ts` (novo) — parser da planilha + gerador de modelo.
-- `src/lib/pptx-export.ts` (novo) — geração do PPT no navegador.
-- `src/components/dashboard/Toolbar.tsx` (novo) — botões topo (Importar / Nova vaga / Exportar PPT / Modelo / Limpar).
-- `src/components/dashboard/NovaVagaDialog.tsx` (novo) — formulário.
-- `src/components/dashboard/VagaDetail.tsx` — remover "Próximos passos", funil+motivos lado a lado, ler do store, textos 100% editáveis.
-- `src/components/dashboard/Consolidado.tsx` e `PlanoAcao.tsx` — ler do store, textos editáveis.
-- `src/routes/index.tsx` — abas geradas dinamicamente, mover constantes pro seed inicial do store.
-- `src/lib/vagas-data.ts` — mantido só com tipos e helpers de cálculo; dados viram seed.
-- `package.json` — adicionar `xlsx`, `zustand`, `pptxgenjs`.
+## Importação / Exportação
+- Importação ganha tela própria com preview, validação de colunas obrigatórias, contagem de vagas, destaque de campos faltando, confirmação antes de aplicar.
+- Exportações leem `vagasFiltradas()` em vez de `vagas` completas.
 
----
+## Ordem de execução
+1. Migração SQL (papéis, profiles, RPCs admin, realtime).
+2. Auth store estendido + filter store + reorganização de rotas com sidebar.
+3. Tela Gestão de Vagas + filtro global de Responsável RH (cobre o pedido mais urgente de escalabilidade).
+4. Refatorar Visão Executiva (header rico) e Detalhe da Vaga (blocos novos).
+5. Modo Visualização/Edição em todos os `EditableField`/`EditableCard`.
+6. Admin → Usuários (server fn `admin_invite_user`, RPCs de role/status).
+7. Tela de Importação revisada.
+8. Exportações respeitando filtros.
+9. Polimento responsivo + estados vazios.
 
-## Confirmações antes de implementar
+## Riscos / notas
+- Convidar usuário precisa de `supabaseAdmin` dentro de server function gated por `has_role('admin')` — sem expor service role no cliente.
+- Adicionar valores ao enum `app_role` exige `ALTER TYPE ... ADD VALUE` em migração própria (não pode rodar dentro de transação multi-statement em alguns casos — vou separar em duas migrações se necessário).
+- Mudar de abas para sidebar é mudança visual grande; mantenho identidade (navy, cantos arredondados, cards brancos).
 
-1. Confirma o **schema da planilha** acima (1 linha por candidato, colunas listadas)? Se você já tem um formato fixo diferente, me passa um exemplo (mesmo só os headers) que eu adapto o parser pra ele.
-2. Pra "adicionar vaga via formulário", os campos que listei (nome, área, senioridade, solicitante, responsável, modelo, localidade, prazo, cenário, pontos de atenção, criticidade, risco) cobrem o que você precisa, ou quer adicionar/remover algum?
-3. Os dados das 3 vagas atuais (Financeiro, R&S, Abastecimento) viram **seed inicial** (aparecem na primeira visita, e você pode editar/apagar). Ok?
+Confirma as 4 perguntas no topo (ou diz "segue com as suposições") e eu começo pela migração + sidebar + filtro global.
