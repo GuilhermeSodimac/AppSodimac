@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import { useVagasStore } from "@/lib/vagas-store";
+import { useAuth } from "@/lib/auth-store";
 
 export function Kpi({
   label, value, hint, tone = "default",
@@ -88,8 +89,11 @@ export function Funnel({ data }: { data: { label: string; value: number }[] }) {
 export function EditableField({
   value, onChange, multiline = false, className = "", placeholder,
 }: { value: string; onChange?: (v: string) => void; multiline?: boolean; className?: string; placeholder?: string }) {
-  if (!onChange) {
-    return <span className={className}>{value}</span>;
+  const isEditor = useAuth((s) => s.isEditor);
+  if (!onChange || !isEditor) {
+    return multiline
+      ? <div className={`whitespace-pre-wrap text-sm leading-relaxed ${className}`}>{value || placeholder}</div>
+      : <span className={className}>{value || placeholder}</span>;
   }
   if (multiline) {
     return (

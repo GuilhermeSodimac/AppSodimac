@@ -1,6 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { useVagasStore } from "@/lib/vagas-store";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { initSync, useVagasStore } from "@/lib/vagas-store";
+import { useAuth } from "@/lib/auth-store";
 import { Consolidado } from "@/components/dashboard/Consolidado";
 import { VagaDetail } from "@/components/dashboard/VagaDetail";
 import { PlanoAcao } from "@/components/dashboard/PlanoAcao";
@@ -11,16 +12,32 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "Reporte Executivo de Vagas Estratégicas" },
       { name: "description", content: "Dashboard editável de Talent Acquisition: importe sua planilha e gere relatórios em PowerPoint." },
-      { property: "og:title", content: "Reporte Executivo de Vagas Estratégicas" },
-      { property: "og:description", content: "Dashboard executivo de People Analytics — importe planilhas, edite e exporte." },
     ],
   }),
   component: Page,
 });
 
 function Page() {
+  const navigate = useNavigate();
+  const { ready, userId, init } = useAuth();
   const vagas = useVagasStore((s) => s.vagas);
+  const loaded = useVagasStore((s) => s.loaded);
   const [tab, setTab] = useState<string>("consolidado");
+
+  useEffect(() => { init(); }, [init]);
+  useEffect(() => {
+    if (!ready) return;
+    if (!userId) { navigate({ to: "/auth" }); return; }
+    initSync();
+  }, [ready, userId, navigate]);
+
+  if (!ready || !userId || !loaded) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">
+        Carregando dashboard…
+      </div>
+    );
+  }
 
   const tabs = [
     { id: "consolidado", label: "Visão Executiva" },
@@ -65,7 +82,7 @@ function Page() {
         {vagaAtiva && <VagaDetail key={vagaAtiva.id} vaga={vagaAtiva} />}
 
         <footer className="mt-16 border-t border-border pt-6 text-xs text-muted-foreground">
-          Os dados ficam salvos no seu navegador. Use "Importar planilha" para atualizar a partir de um Excel, ou "Exportar PowerPoint" para gerar o reporte editável.
+          Os dados ficam salvos no servidor e sincronizam em tempo real para todos os usuários autenticados.
         </footer>
       </main>
     </div>
