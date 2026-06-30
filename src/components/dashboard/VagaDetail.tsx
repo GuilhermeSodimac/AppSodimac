@@ -142,12 +142,6 @@ export function VagaDetail({ vaga, cfg }: { vaga: VagaInfo; cfg: ResumoConfig })
         </div>
       </Section>
 
-      {/* Detalhe por status */}
-      <Section title="Distribuição por status" subtitle="Dados brutos extraídos da planilha">
-        <div className="card-elev p-6">
-          <BarChart data={stByStatus.map(s => ({ label: s.status, value: s.total }))} />
-        </div>
-      </Section>
     </div>
   );
 }
