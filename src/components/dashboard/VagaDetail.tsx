@@ -75,10 +75,10 @@ export function VagaDetail({ vaga, cfg }: { vaga: VagaInfo; cfg: ResumoConfig })
         <Kpi label="Conversão p/ entrevista" value={`${((at / total) * 100).toFixed(1)}%`} tone={riscoTone} />
       </div>
 
-      {/* Resumo executivo */}
-      <Section title="Resumo executivo" subtitle="Editável — clique no texto para alterar">
+      {/* Cenário atual */}
+      <Section title="Cenário atual" subtitle="Editável — clique no texto para alterar">
         <div className="card-elev p-6">
-          <EditableField multiline value={cfg.resumo} />
+          <EditableField multiline value={cfg.cenario} />
         </div>
       </Section>
 
@@ -96,15 +96,13 @@ export function VagaDetail({ vaga, cfg }: { vaga: VagaInfo; cfg: ResumoConfig })
         </div>
       </div>
 
-      {/* Impacto & Cenário */}
-      <Section title="Impacto e Cenário">
-        <div className="grid md:grid-cols-2 gap-4">
-          <InfoBlock title="Cenário atual" tone="info" text={cfg.cenario} />
-          <InfoBlock title="Impacto para o negócio" tone="navy" text={cfg.impacto} />
-          <InfoBlock title="Risco" tone={riscoTone} text={`${cfg.risco} — ${cfg.pontosAtencao[0] ?? "Não informado"}`} />
-          <InfoBlock title="Pontos de atenção" tone="warn" text={cfg.pontosAtencao.join("\n• ")} />
+      {/* Pontos de atenção */}
+      <Section title="Pontos de atenção">
+        <div className="card-elev p-5 border-l-4 border-l-warn">
+          <EditableField multiline value={cfg.pontosAtencao.map(p => `• ${p}`).join("\n")} />
         </div>
       </Section>
+
 
       {/* Pretensão */}
       {pret && (
@@ -144,12 +142,6 @@ export function VagaDetail({ vaga, cfg }: { vaga: VagaInfo; cfg: ResumoConfig })
         </div>
       </Section>
 
-      {/* Detalhe por status */}
-      <Section title="Distribuição por status" subtitle="Dados brutos extraídos da planilha">
-        <div className="card-elev p-6">
-          <BarChart data={stByStatus.map(s => ({ label: s.status, value: s.total }))} />
-        </div>
-      </Section>
     </div>
   );
 }
