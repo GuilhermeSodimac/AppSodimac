@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { ChartRow } from "@/lib/vagas-store";
+import { useAuth } from "@/lib/auth-store";
 
 export function EditableCard({
   className = "",
@@ -12,17 +13,20 @@ export function EditableCard({
   onOpenEditor,
   title = "Editar",
 }: { className?: string; children: ReactNode; onOpenEditor: () => void; title?: string }) {
+  const isEditor = useAuth((s) => s.isEditor);
   return (
     <div className={`relative group ${className}`}>
       {children}
-      <button
-        type="button"
-        onClick={onOpenEditor}
-        title={title}
-        className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-foreground/10 text-foreground/80 opacity-60 transition hover:opacity-100 hover:bg-foreground/15"
-      >
-        <Pencil className="h-4 w-4" />
-      </button>
+      {isEditor && (
+        <button
+          type="button"
+          onClick={onOpenEditor}
+          title={title}
+          className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-foreground/10 text-foreground/80 opacity-60 transition hover:opacity-100 hover:bg-foreground/15"
+        >
+          <Pencil className="h-4 w-4" />
+        </button>
+      )}
     </div>
   );
 }
