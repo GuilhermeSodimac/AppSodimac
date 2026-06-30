@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      profiles: {
+        Row: {
+          cargo: string
+          created_at: string
+          email: string
+          nome: string
+          responsavel_rh: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cargo?: string
+          created_at?: string
+          email?: string
+          nome?: string
+          responsavel_rh?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cargo?: string
+          created_at?: string
+          email?: string
+          nome?: string
+          responsavel_rh?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       textos: {
         Row: {
           key: string
@@ -97,6 +130,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_set_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _target: string
+        }
+        Returns: boolean
+      }
+      admin_set_status: {
+        Args: { _status: string; _target: string }
+        Returns: boolean
+      }
+      admin_upsert_profile: {
+        Args: {
+          _cargo: string
+          _email: string
+          _nome: string
+          _responsavel_rh: string
+          _status: string
+          _target: string
+        }
+        Returns: boolean
+      }
+      claim_admin: { Args: never; Returns: boolean }
       claim_editor: { Args: never; Returns: boolean }
       has_role: {
         Args: {
@@ -107,7 +163,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "editor"
+      app_role: "editor" | "admin" | "viewer"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -235,7 +291,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["editor"],
+      app_role: ["editor", "admin", "viewer"],
     },
   },
 } as const

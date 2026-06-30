@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
 import { useVagasStore } from "@/lib/vagas-store";
 import { useAuth } from "@/lib/auth-store";
+import { useFilters } from "@/lib/filter-store";
 
 export function Kpi({
   label, value, hint, tone = "default",
@@ -84,13 +85,14 @@ export function Funnel({ data }: { data: { label: string; value: number }[] }) {
   );
 }
 
-/** Controlled editable field. Pass value + onChange (recommended).
- *  If no onChange given, it renders as read-only text styled as editable. */
+/** Editable field — only writable when user can write (admin/editor) AND modo edição is on. */
 export function EditableField({
   value, onChange, multiline = false, className = "", placeholder,
 }: { value: string; onChange?: (v: string) => void; multiline?: boolean; className?: string; placeholder?: string }) {
   const isEditor = useAuth((s) => s.isEditor);
-  if (!onChange || !isEditor) {
+  const modo = useFilters((s) => s.modoEdicao);
+  const canEdit = Boolean(onChange) && isEditor && modo;
+  if (!canEdit) {
     return multiline
       ? <div className={`whitespace-pre-wrap text-sm leading-relaxed ${className}`}>{value || placeholder}</div>
       : <span className={className}>{value || placeholder}</span>;
@@ -100,8 +102,8 @@ export function EditableField({
       <textarea
         value={value}
         placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        className={`w-full resize-none rounded-md border border-transparent bg-transparent p-2 text-sm leading-relaxed outline-none transition hover:bg-muted/40 focus:border-border focus:bg-muted ${className}`}
+        onChange={(e) => onChange!(e.target.value)}
+        className={`w-full resize-none rounded-md border border-dashed border-primary/40 bg-primary/[0.03] p-2 text-sm leading-relaxed outline-none transition focus:border-primary focus:bg-muted ${className}`}
         rows={Math.max(3, value.split("\n").length)}
       />
     );
@@ -110,13 +112,12 @@ export function EditableField({
     <input
       value={value}
       placeholder={placeholder}
-      onChange={(e) => onChange(e.target.value)}
-      className={`w-full rounded-md border border-transparent bg-transparent px-2 py-1 text-sm outline-none transition hover:bg-muted/40 focus:border-border focus:bg-muted ${className}`}
+      onChange={(e) => onChange!(e.target.value)}
+      className={`w-full rounded-md border border-dashed border-primary/40 bg-primary/[0.03] px-2 py-1 text-sm outline-none transition focus:border-primary focus:bg-muted ${className}`}
     />
   );
 }
 
-/** Editable text bound to the store by key. */
 export function EditableText({
   k, multiline, className, placeholder,
 }: { k: string; multiline?: boolean; className?: string; placeholder?: string }) {
