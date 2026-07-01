@@ -30,7 +30,7 @@ export const Route = createFileRoute("/")({
 
 function Page() {
   const navigate = useNavigate();
-  const { ready, userId, init, isEditor } = useAuth();
+  const { ready, userId, init, isEditor, isRecruiter } = useAuth();
   const vagas = useVagasStore((s) => s.vagas);
   const loaded = useVagasStore((s) => s.loaded);
   const responsavel = useFilters((s) => s.responsavelRH);
@@ -51,7 +51,11 @@ function Page() {
 
   useEffect(() => { if (loaded) initListsFromTextos(); }, [loaded]);
 
-  const vagasFiltradas = useMemo(() => filtraVagasPorResponsavel(vagas, responsavel), [vagas, responsavel]);
+  const vagasFiltradas = useMemo(() => {
+    // Recrutador: força restrição às vagas em que é responsável (defesa em profundidade — RLS também aplica).
+    const base = isRecruiter ? vagas.filter((v) => v.responsavelUserId === userId) : vagas;
+    return filtraVagasPorResponsavel(base, responsavel);
+  }, [vagas, responsavel, isRecruiter, userId]);
 
   if (!ready || !userId || !loaded) {
     return (
@@ -61,7 +65,11 @@ function Page() {
     );
   }
 
-  const vagaAtiva = view.kind === "vaga" ? vagas.find((v) => v.id === view.id) ?? null : null;
+  // Se recrutador tentar abrir vaga que não é dele, bloqueia
+  const vagaAtiva = view.kind === "vaga"
+    ? vagasFiltradas.find((v) => v.id === view.id) ?? null
+    : null;
+  const vagaBloqueada = view.kind === "vaga" && !vagaAtiva && vagas.some((v) => v.id === view.id);
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -82,7 +90,9 @@ function Page() {
           {view.kind === "config" && <Configuracoes />}
           {view.kind === "vaga" && (vagaAtiva
             ? <VagaDetail key={vagaAtiva.id} vaga={vagaAtiva} />
-            : <div className="card-elev p-10 text-center text-sm text-muted-foreground">Vaga não encontrada — pode ter sido removida ou está fora do filtro atual.</div>
+            : vagaBloqueada
+              ? <div className="card-elev p-10 text-center text-sm text-muted-foreground">Você não tem acesso a esta vaga. Ela pertence a outro Responsável RH.</div>
+              : <div className="card-elev p-10 text-center text-sm text-muted-foreground">Vaga não encontrada — pode ter sido removida ou está fora do filtro atual.</div>
           )}
 
           <footer className="mt-16 border-t border-border pt-6 text-xs text-muted-foreground flex justify-between gap-3 flex-wrap">
