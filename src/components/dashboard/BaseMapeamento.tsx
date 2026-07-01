@@ -31,10 +31,16 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
   const [busca, setBusca] = useState("");
   const [fStatus, setFStatus] = useState("");
   const [fResp, setFResp] = useState("");
-  const [fPretMin, setFPretMin] = useState("");
+  const [fPretMin, setFPretMin] = useState<number | undefined>(undefined);
+  const [fPretMax, setFPretMax] = useState<number | undefined>(undefined);
   const [sort, setSort] = useState<{ k: SortKey; dir: "asc" | "desc" }>({ k: "nome", dir: "asc" });
   const [page, setPage] = useState(0);
   const pageSize = 25;
+  const hasFilter = !!(busca || fStatus || fResp || fPretMin != null || fPretMax != null);
+  function limparFiltros() {
+    setBusca(""); setFStatus(""); setFResp("");
+    setFPretMin(undefined); setFPretMax(undefined); setPage(0);
+  }
 
   const [dlgOpen, setDlgOpen] = useState<null | { mode: "add" | "edit"; c?: Candidato }>(null);
   const [obsOpen, setObsOpen] = useState<null | Candidato>(null);
