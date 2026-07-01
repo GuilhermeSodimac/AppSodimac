@@ -1,18 +1,19 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Candidato } from "@/lib/vagas-data";
 import { newCandidatoId } from "@/lib/vagas-data";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useAuth } from "@/lib/auth-store";
 import { useFilters } from "@/lib/filter-store";
-import { STATUS_OPTIONS, ETAPA_OPTIONS, INTERESSE_OPTIONS, STATUS_COLOR, detectDuplicates } from "@/lib/candidato-schema";
+import { STATUS_OPTIONS, STATUS_COLOR, detectDuplicates } from "@/lib/candidato-schema";
 import { parseXlsxForVaga, exportVagaBase } from "@/lib/xlsx-utils";
 import { CandidatoDialog } from "./CandidatoDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Plus, Upload, Download, Search, Pencil, Trash2, Users } from "lucide-react";
+import { Plus, Upload, Download, Search, Pencil, Trash2, Users, ExternalLink, MessageCircle } from "lucide-react";
 
-type SortKey = "nome" | "empresa_atual" | "status" | "pretensao" | "data_abordagem" | "responsavel_rh";
+type SortKey = "nome" | "status" | "pretensao" | "responsavel_rh";
 
 export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
   const { addCandidato, updateCandidato, removeCandidato, appendCandidatosToVaga } = useVagasStore();
@@ -24,29 +25,32 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
 
   const [busca, setBusca] = useState("");
   const [fStatus, setFStatus] = useState("");
-  const [fEtapa, setFEtapa] = useState("");
-  const [fInteresse, setFInteresse] = useState("");
   const [fResp, setFResp] = useState("");
+  const [fPretMin, setFPretMin] = useState("");
   const [sort, setSort] = useState<{ k: SortKey; dir: "asc" | "desc" }>({ k: "nome", dir: "asc" });
   const [page, setPage] = useState(0);
   const pageSize = 25;
 
   const [dlgOpen, setDlgOpen] = useState<null | { mode: "add" | "edit"; c?: Candidato }>(null);
+  const [obsOpen, setObsOpen] = useState<null | Candidato>(null);
   const [importPreview, setImportPreview] = useState<null | { candidatos: Candidato[]; novos: number; duplicados: number }>(null);
 
-  const responsaveis = useMemo(() => Array.from(new Set(vaga.candidatos.map((c) => c.responsavel_rh).filter(Boolean))) as string[], [vaga.candidatos]);
+  const responsaveis = useMemo(
+    () => Array.from(new Set(vaga.candidatos.map((c) => c.responsavel_rh).filter(Boolean))) as string[],
+    [vaga.candidatos],
+  );
 
   const filtrados = useMemo(() => {
     const q = busca.trim().toLowerCase();
+    const min = fPretMin ? Number(fPretMin) : 0;
     let arr = vaga.candidatos.filter((c) => {
       if (q) {
-        const hay = [c.nome, c.empresa_atual, c.cargo_atual, c.email, c.telefone].join(" ").toLowerCase();
+        const hay = [c.nome, c.telefone, c.linkedin, c.observacoes, c.email].join(" ").toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (fStatus && c.status !== fStatus) return false;
-      if (fEtapa && c.etapa !== fEtapa) return false;
-      if (fInteresse && c.interesse !== fInteresse) return false;
       if (fResp && c.responsavel_rh !== fResp) return false;
+      if (min && (!c.pretensao || c.pretensao < min)) return false;
       return true;
     });
     arr = [...arr].sort((a, b) => {
@@ -56,7 +60,7 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
       return sort.dir === "asc" ? String(va).localeCompare(String(vb), "pt-BR") : String(vb).localeCompare(String(va), "pt-BR");
     });
     return arr;
-  }, [vaga.candidatos, busca, fStatus, fEtapa, fInteresse, fResp, sort]);
+  }, [vaga.candidatos, busca, fStatus, fResp, fPretMin, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtrados.length / pageSize));
   const pageData = filtrados.slice(page * pageSize, page * pageSize + pageSize);
@@ -88,6 +92,8 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
     setImportPreview(null);
   }
 
+  const patch = (c: Candidato, p: Partial<Candidato>) => c.id && updateCandidato(vaga.id, c.id, p, email ?? undefined);
+
   return (
     <div className="space-y-4">
       <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={onImportFile} />
@@ -96,7 +102,9 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
       <div className="card-elev p-4 flex flex-wrap items-center gap-3 justify-between">
         <div>
           <h3 className="font-semibold flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> Mapeamento de Candidatos — {vaga.nome}</h3>
-          <p className="text-xs text-muted-foreground">{filtrados.length} de {vaga.candidatos.length} candidato(s){filtrados.length !== vaga.candidatos.length ? " (filtrado)" : ""}</p>
+          <p className="text-xs text-muted-foreground">
+            {filtrados.length} de {vaga.candidatos.length} candidato(s){filtrados.length !== vaga.candidatos.length ? " (filtrado)" : ""}
+          </p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <Button variant="outline" size="sm" onClick={() => exportVagaBase(vaga, filtrados)}>
@@ -115,16 +123,15 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="card-elev p-3 grid grid-cols-2 md:grid-cols-6 gap-2">
+      {/* Filters — sem Etapa e Interesse */}
+      <div className="card-elev p-3 grid grid-cols-2 md:grid-cols-5 gap-2">
         <div className="relative col-span-2">
           <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-8" placeholder="Buscar por nome, empresa, e-mail…" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(0); }} />
+          <Input className="pl-8" placeholder="Buscar por nome, WhatsApp, LinkedIn ou observações…" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(0); }} />
         </div>
         <FilterSel value={fStatus} onChange={(v) => { setFStatus(v); setPage(0); }} placeholder="Status" options={STATUS_OPTIONS} />
-        <FilterSel value={fEtapa} onChange={(v) => { setFEtapa(v); setPage(0); }} placeholder="Etapa" options={ETAPA_OPTIONS} />
-        <FilterSel value={fInteresse} onChange={(v) => { setFInteresse(v); setPage(0); }} placeholder="Interesse" options={INTERESSE_OPTIONS} />
         <FilterSel value={fResp} onChange={(v) => { setFResp(v); setPage(0); }} placeholder="Responsável" options={responsaveis} />
+        <Input placeholder="Pretensão mín. (R$)" type="number" value={fPretMin} onChange={(e) => { setFPretMin(e.target.value); setPage(0); }} />
       </div>
 
       {/* Table */}
@@ -146,55 +153,52 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
               <thead className="bg-muted/60 sticky top-0 z-10">
                 <tr className="text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <Th onClick={() => toggleSort("nome")}>Nome</Th>
-                  <Th onClick={() => toggleSort("empresa_atual")}>Empresa · Cargo</Th>
+                  <th className="px-3 py-2">WhatsApp</th>
+                  <th className="px-3 py-2">Currículo / LinkedIn</th>
                   <Th onClick={() => toggleSort("status")}>Status</Th>
-                  <th className="px-3 py-2">Etapa</th>
-                  <th className="px-3 py-2">Interesse</th>
                   <Th onClick={() => toggleSort("pretensao")} className="text-right">Pretensão</Th>
-                  <Th onClick={() => toggleSort("responsavel_rh")}>Responsável</Th>
-                  <Th onClick={() => toggleSort("data_abordagem")}>Abordagem</Th>
+                  <th className="px-3 py-2">Observações</th>
                   <th className="px-3 py-2 w-20 text-right">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {pageData.map((c) => (
-                  <tr key={c.id ?? Math.random()} className="border-t border-border hover:bg-muted/30">
+                  <tr key={c.id ?? `row-${Math.random()}`} className="border-t border-border hover:bg-muted/30 align-top">
                     <td className="px-3 py-2 font-medium">
                       <button className="text-left hover:underline" onClick={() => setDlgOpen({ mode: "edit", c })}>
                         {c.nome || <span className="text-muted-foreground italic">Sem nome</span>}
                       </button>
                     </td>
-                    <td className="px-3 py-2 text-xs">
-                      <div>{c.empresa_atual || "—"}</div>
-                      <div className="text-muted-foreground">{c.cargo_atual || ""}</div>
+                    <td className="px-3 py-2 min-w-[180px]">
+                      {canWrite
+                        ? <InlineText value={c.telefone ?? ""} placeholder="Não informado" onCommit={(v) => patch(c, { telefone: v })} />
+                        : <WhatsappCell value={c.telefone} />}
+                      <WhatsappLink value={c.telefone} />
+                    </td>
+                    <td className="px-3 py-2 min-w-[200px]">
+                      {canWrite
+                        ? <InlineText value={c.linkedin ?? ""} placeholder="Cole o link…" onCommit={(v) => patch(c, { linkedin: v })} />
+                        : <LinkCell value={c.linkedin} />}
+                      {!canWrite ? null : <LinkPreview value={c.linkedin} />}
                     </td>
                     <td className="px-3 py-2">
                       {canWrite ? (
                         <InlineSelect value={c.status} options={STATUS_OPTIONS}
-                          onChange={(v) => c.id && updateCandidato(vaga.id, c.id, { status: v, statusOriginal: v }, email ?? undefined)} />
+                          onChange={(v) => patch(c, { status: v, statusOriginal: v })} />
                       ) : (
                         <StatusChip status={c.status} />
                       )}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-2 text-right tabular-nums">
                       {canWrite ? (
-                        <InlineSelect value={c.etapa ?? ""} allowEmpty options={ETAPA_OPTIONS}
-                          onChange={(v) => c.id && updateCandidato(vaga.id, c.id, { etapa: v }, email ?? undefined)} />
+                        <InlineNumber value={c.pretensao} onCommit={(v) => patch(c, { pretensao: v })} />
                       ) : (
-                        <span className="text-xs">{c.etapa || "—"}</span>
+                        c.pretensao ? c.pretensao.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }) : "—"
                       )}
                     </td>
-                    <td className="px-3 py-2">
-                      {canWrite ? (
-                        <InlineSelect value={c.interesse ?? ""} allowEmpty options={INTERESSE_OPTIONS}
-                          onChange={(v) => c.id && updateCandidato(vaga.id, c.id, { interesse: v }, email ?? undefined)} />
-                      ) : (
-                        <span className="text-xs">{c.interesse || "—"}</span>
-                      )}
+                    <td className="px-3 py-2 min-w-[240px] max-w-[360px]">
+                      <ObsCell value={c.observacoes} onOpen={() => setObsOpen(c)} />
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{c.pretensao ? c.pretensao.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }) : "—"}</td>
-                    <td className="px-3 py-2 text-xs">{c.responsavel_rh || "—"}</td>
-                    <td className="px-3 py-2 text-xs tabular-nums">{c.data_abordagem || "—"}</td>
                     <td className="px-3 py-2 text-right">
                       <div className="flex justify-end gap-1">
                         <button className="p-1 hover:bg-muted rounded" onClick={() => setDlgOpen({ mode: "edit", c })} title="Editar / detalhes">
@@ -239,6 +243,24 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
         />
       )}
 
+      {/* Observações fullscreen */}
+      <Dialog open={!!obsOpen} onOpenChange={(o) => !o && setObsOpen(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Observações — {obsOpen?.nome || "candidato"}</DialogTitle></DialogHeader>
+          {obsOpen && (
+            canWrite ? (
+              <ObsEditor
+                initial={obsOpen.observacoes ?? ""}
+                onSave={(v) => { patch(obsOpen, { observacoes: v }); setObsOpen(null); }}
+                onCancel={() => setObsOpen(null)}
+              />
+            ) : (
+              <div className="whitespace-pre-wrap text-sm">{obsOpen.observacoes || "—"}</div>
+            )
+          )}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!importPreview} onOpenChange={(o) => !o && setImportPreview(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>Prévia da importação</DialogTitle></DialogHeader>
@@ -264,6 +286,8 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
     </div>
   );
 }
+
+/* ============ Helpers ============ */
 
 function Th({ children, onClick, className = "" }: { children: React.ReactNode; onClick?: () => void; className?: string }) {
   return <th className={`px-3 py-2 select-none ${onClick ? "cursor-pointer hover:text-foreground" : ""} ${className}`} onClick={onClick}>{children}</th>;
@@ -294,5 +318,124 @@ function FilterSel({ value, onChange, options, placeholder }: { value: string; o
       <option value="">{placeholder}: todos</option>
       {options.map((o) => <option key={o} value={o}>{o}</option>)}
     </select>
+  );
+}
+
+/** Local-state text input — commits on blur (fixes flicker). */
+function InlineText({ value, onCommit, placeholder }: { value: string; onCommit: (v: string) => void; placeholder?: string }) {
+  const [local, setLocal] = useState(value);
+  const editing = useRef(false);
+  useEffect(() => { if (!editing.current) setLocal(value); }, [value]);
+  return (
+    <input
+      value={local}
+      placeholder={placeholder}
+      onFocus={() => { editing.current = true; }}
+      onChange={(e) => setLocal(e.target.value)}
+      onBlur={() => { editing.current = false; if (local !== value) onCommit(local); }}
+      onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLElement).blur(); if (e.key === "Escape") { setLocal(value); editing.current = false; (e.target as HTMLElement).blur(); } }}
+      className="w-full rounded-md border border-transparent hover:border-input focus:border-primary bg-transparent px-2 py-1 text-xs outline-none"
+    />
+  );
+}
+
+function InlineNumber({ value, onCommit }: { value?: number; onCommit: (v: number | undefined) => void }) {
+  const [local, setLocal] = useState<string>(value ? String(value) : "");
+  const editing = useRef(false);
+  useEffect(() => { if (!editing.current) setLocal(value ? String(value) : ""); }, [value]);
+  const commit = () => {
+    editing.current = false;
+    const n = local.trim() ? Number(local.replace(",", ".")) : undefined;
+    if ((n ?? undefined) !== value) onCommit(Number.isFinite(n as number) ? (n as number) : undefined);
+  };
+  return (
+    <input
+      value={local}
+      placeholder="—"
+      inputMode="numeric"
+      onFocus={() => { editing.current = true; }}
+      onChange={(e) => setLocal(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLElement).blur(); if (e.key === "Escape") { setLocal(value ? String(value) : ""); editing.current = false; (e.target as HTMLElement).blur(); } }}
+      className="w-28 rounded-md border border-transparent hover:border-input focus:border-primary bg-transparent px-2 py-1 text-xs text-right outline-none tabular-nums"
+    />
+  );
+}
+
+/* ============ Cells ============ */
+
+function wa(num: string | undefined) {
+  if (!num) return null;
+  const digits = num.replace(/\D/g, "");
+  if (digits.length < 8) return null;
+  const prefixed = digits.length <= 11 ? `55${digits}` : digits;
+  return `https://wa.me/${prefixed}`;
+}
+
+function ensureHttp(u: string) {
+  const t = u.trim();
+  if (!t) return "";
+  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+}
+
+function WhatsappCell({ value }: { value?: string }) {
+  if (!value) return <span className="text-xs text-muted-foreground">Não informado</span>;
+  return <span className="text-xs">{value}</span>;
+}
+function WhatsappLink({ value }: { value?: string }) {
+  const url = wa(value);
+  if (!url) return null;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-success hover:underline">
+      <MessageCircle className="h-3 w-3" /> Abrir WhatsApp
+    </a>
+  );
+}
+
+function LinkCell({ value }: { value?: string }) {
+  if (!value) return <span className="text-xs text-muted-foreground">Não informado</span>;
+  return (
+    <a href={ensureHttp(value)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline max-w-[220px] truncate">
+      <ExternalLink className="h-3 w-3 shrink-0" /> Abrir perfil
+    </a>
+  );
+}
+function LinkPreview({ value }: { value?: string }) {
+  if (!value) return null;
+  return (
+    <a href={ensureHttp(value)} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-primary hover:underline">
+      <ExternalLink className="h-3 w-3" /> Abrir
+    </a>
+  );
+}
+
+function ObsCell({ value, onOpen }: { value?: string; onOpen: () => void }) {
+  if (!value) return (
+    <button onClick={onOpen} className="text-xs text-muted-foreground italic hover:underline">— (adicionar)</button>
+  );
+  const short = value.length > 100 ? `${value.slice(0, 100)}…` : value;
+  return (
+    <div className="text-xs">
+      <div className="whitespace-pre-wrap">{short}</div>
+      {value.length > 100 && (
+        <button onClick={onOpen} className="text-primary text-[11px] hover:underline mt-0.5">Ver mais</button>
+      )}
+      {value.length <= 100 && (
+        <button onClick={onOpen} className="text-muted-foreground text-[11px] hover:underline mt-0.5">Editar</button>
+      )}
+    </div>
+  );
+}
+
+function ObsEditor({ initial, onSave, onCancel }: { initial: string; onSave: (v: string) => void; onCancel: () => void }) {
+  const [v, setV] = useState(initial);
+  return (
+    <>
+      <Textarea rows={8} value={v} onChange={(e) => setV(e.target.value)} />
+      <DialogFooter className="gap-2">
+        <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
+        <Button onClick={() => onSave(v)}>Salvar</Button>
+      </DialogFooter>
+    </>
   );
 }
