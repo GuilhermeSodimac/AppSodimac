@@ -127,8 +127,8 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
             </div>
           </EditableCard>
 
-          <Section title="Cenário atual" subtitle="Editável — clique no texto ou no lápis para alterar">
-            <EditableCard onOpenEditor={() => setOpenCenario(true)} title="Editar cenário">
+          <Section title="Cenário Atual" subtitle="Editável — clique no texto ou no lápis para alterar">
+            <EditableCard onOpenEditor={() => setOpenCenario(true)} title="Editar Cenário Atual">
               <div className="card-elev p-6 pr-12">
                 <EditableField multiline value={cfg.cenario} onChange={(v) => setCfg(vaga.id, { cenario: v })} />
               </div>
