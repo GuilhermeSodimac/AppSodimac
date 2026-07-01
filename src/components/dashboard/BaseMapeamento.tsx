@@ -319,6 +319,12 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <NewOptionsDialog
+        open={!!novosDialog}
+        payload={novosDialog ?? { novosStatus: [], novosMotivos: [] }}
+        onDecide={decideNovos}
+      />
     </div>
   );
 }
@@ -327,6 +333,32 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
 
 function Th({ children, onClick, className = "" }: { children: React.ReactNode; onClick?: () => void; className?: string }) {
   return <th className={`px-3 py-2 select-none ${onClick ? "cursor-pointer hover:text-foreground" : ""} ${className}`} onClick={onClick}>{children}</th>;
+}
+
+function MotivoCell({ c, options, canWrite, onChange }: { c: Candidato; options: string[]; canWrite: boolean; onChange: (v: string) => void }) {
+  const isDiscard = isDiscardStatus(c.status);
+  if (!isDiscard) {
+    if (c.motivo) {
+      // Preserva motivo antigo mesmo se o status não for mais de descarte
+      return <span className="text-xs text-muted-foreground italic">{c.motivo}</span>;
+    }
+    return <span className="text-xs text-muted-foreground/60">—</span>;
+  }
+  if (!canWrite) {
+    return c.motivo
+      ? <span className="inline-flex items-center gap-1 text-xs text-warn"><AlertCircle className="h-3 w-3" />{c.motivo}</span>
+      : <span className="text-xs text-warn/80 italic">Preencher motivo</span>;
+  }
+  return (
+    <select
+      value={c.motivo ?? ""}
+      onChange={(e) => onChange(e.target.value)}
+      className="w-full rounded-md border border-warn/40 bg-warn/5 focus:border-warn px-2 py-1 text-xs outline-none"
+    >
+      <option value="">— selecionar motivo —</option>
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+    </select>
+  );
 }
 
 function StatusChip({ status }: { status: string }) {
