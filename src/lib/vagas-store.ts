@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { supabase } from "@/integrations/supabase/client";
-import type { Candidato } from "./vagas-data";
-import { VAGAS } from "./vagas-data";
+import type { Candidato, HistoricoEntry } from "./vagas-data";
+import { VAGAS, ensureCandidatoId, newCandidatoId } from "./vagas-data";
 
 export type Criticidade = "Crítica" | "Alta" | "Média" | "Baixa";
 export type Risco = "Crítico" | "Alto" | "Moderado" | "Baixo";
