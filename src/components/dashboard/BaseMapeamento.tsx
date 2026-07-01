@@ -539,3 +539,50 @@ function ObsEditor({ initial, onSave, onCancel }: { initial: string; onSave: (v:
     </>
   );
 }
+
+/* ---------------- Currency (BRL) helpers ---------------- */
+function brl(n: number) {
+  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+}
+/** Interpreta "15000", "R$ 15.000", "15.000,00", "15k", "15 mil",
+ *  "a partir de 15.000", "entre 15.000 e 18.000" (usa o 1º número). */
+function parseBRL(raw: string): number | undefined {
+  if (!raw) return undefined;
+  const s = String(raw).toLowerCase().replace(/\s+/g, " ").trim();
+  if (!s || s === "—" || /^n[ãa]o informad/.test(s)) return undefined;
+  // "15k" ou "15 mil" → 15000
+  const mK = s.match(/(\d+(?:[.,]\d+)?)\s*(k|mil)\b/);
+  if (mK) {
+    const v = parseFloat(mK[1].replace(".", "").replace(",", "."));
+    if (Number.isFinite(v)) return Math.round(v * 1000);
+  }
+  // pega o primeiro número com separadores pt-BR ou puro
+  const m = s.match(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?|\d+/);
+  if (!m) return undefined;
+  const num = m[0].replace(/\./g, "").replace(",", ".");
+  const v = parseFloat(num);
+  return Number.isFinite(v) ? Math.round(v) : undefined;
+}
+function CurrencyInput({
+  value, onChange, placeholder,
+}: { value: number | undefined; onChange: (v: number | undefined) => void; placeholder?: string }) {
+  const [txt, setTxt] = useState<string>(value != null ? brl(value) : "");
+  useEffect(() => {
+    setTxt(value != null ? brl(value) : "");
+  }, [value]);
+  return (
+    <Input
+      inputMode="numeric"
+      placeholder={placeholder}
+      value={txt}
+      onChange={(e) => {
+        const digits = e.target.value.replace(/\D/g, "");
+        if (!digits) { setTxt(""); onChange(undefined); return; }
+        const n = parseInt(digits, 10);
+        setTxt(brl(n));
+        onChange(n);
+      }}
+    />
+  );
+}
+
