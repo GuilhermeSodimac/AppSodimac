@@ -14,12 +14,12 @@ export function EditableCard({
   onOpenEditor,
   title = "Editar",
 }: { className?: string; children: ReactNode; onOpenEditor: () => void; title?: string }) {
-  const isEditor = useAuth((s) => s.isEditor);
+  const isWriter = useAuth((s) => s.isWriter);
   const modo = useFilters((s) => s.modoEdicao);
   return (
     <div className={`relative group ${className}`}>
       {children}
-      {isEditor && modo && (
+      {isWriter && modo && (
         <button
           type="button"
           onClick={onOpenEditor}

@@ -12,6 +12,8 @@ type AuthState = {
   isAdmin: boolean;
   isEditor: boolean; // write capable: admin OR editor
   isRecruiter: boolean;
+  /** Pode escrever em algum lugar do app (admin/editor globalmente, recrutador nas próprias vagas). */
+  isWriter: boolean;
   init: () => Promise<void>;
   signInEmail: (email: string, password: string) => Promise<{ error?: string }>;
   signUpEmail: (email: string, password: string) => Promise<{ error?: string }>;
@@ -38,6 +40,8 @@ export const useAuth = create<AuthState>((set, get) => ({
   isAdmin: false,
   isEditor: false,
   isRecruiter: false,
+  isWriter: false,
+
 
   init: async () => {
     if (initialized) return;
@@ -53,7 +57,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         set({ userId: sess.user.id, email: sess.user.email ?? null });
         await get().refreshRole();
       } else {
-        set({ userId: null, email: null, role: "viewer", isAdmin: false, isEditor: false, isRecruiter: false });
+        set({ userId: null, email: null, role: "viewer", isAdmin: false, isEditor: false, isRecruiter: false, isWriter: false });
       }
     });
   },
@@ -86,7 +90,7 @@ export const useAuth = create<AuthState>((set, get) => ({
   refreshRole: async () => {
     const { userId } = get();
     if (!userId) {
-      set({ role: "viewer", isAdmin: false, isEditor: false, isRecruiter: false });
+      set({ role: "viewer", isAdmin: false, isEditor: false, isRecruiter: false, isWriter: false });
       return;
     }
     const { data } = await db.from("user_roles").select("role").eq("user_id", userId);
@@ -95,7 +99,8 @@ export const useAuth = create<AuthState>((set, get) => ({
     const isEditor = isAdmin || roles.includes("editor");
     const isRecruiter = roles.includes("recrutador");
     const role: Role = isAdmin ? "admin" : roles.includes("editor") ? "editor" : isRecruiter ? "recrutador" : "viewer";
-    set({ role, isAdmin, isEditor, isRecruiter });
+    const isWriter = isAdmin || isEditor || isRecruiter;
+    set({ role, isAdmin, isEditor, isRecruiter, isWriter });
   },
 }));
 
