@@ -35,14 +35,12 @@ function FunilBar({ vaga }: { vaga: Vaga }) {
   const total = Math.max(1, vaga.candidatos.length);
   const a = ativos(vaga.candidatos);
   const d = descartados(vaga.candidatos);
-  const sr = vaga.candidatos.filter((c) => c.status === "Sem retorno").length;
-  const other = Math.max(0, total - a - d - sr);
+  const sr = semRetorno(vaga.candidatos);
   const seg = (v: number) => `${(v / total) * 100}%`;
   return (
     <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
       {a > 0 && <div style={{ width: seg(a), background: TONE_HEX.success }} />}
-      {sr > 0 && <div style={{ width: seg(sr), background: TONE_HEX.muted }} />}
-      {other > 0 && <div style={{ width: seg(other), background: TONE_HEX.info }} />}
+      {sr > 0 && <div style={{ width: seg(sr), background: TONE_HEX.warn }} />}
       {d > 0 && <div style={{ width: seg(d), background: TONE_HEX.danger }} />}
     </div>
   );
