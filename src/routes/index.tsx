@@ -8,7 +8,7 @@ import { useProfiles } from "@/lib/profiles-store";
 import { Consolidado } from "@/components/dashboard/Consolidado";
 import { VagaDetail } from "@/components/dashboard/VagaDetail";
 import { PlanoAcao } from "@/components/dashboard/PlanoAcao";
-import { VagasTable } from "@/components/dashboard/VagasTable";
+
 import { AdminUsers } from "@/components/dashboard/AdminUsers";
 import { Configuracoes } from "@/components/dashboard/Configuracoes";
 import { ImportacaoPage } from "@/components/dashboard/ImportacaoPage";
