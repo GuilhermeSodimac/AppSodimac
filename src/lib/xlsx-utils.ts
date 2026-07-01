@@ -232,5 +232,3 @@ export function exportVagaBase(vaga: Vaga, candidatos: Candidato[]) {
   XLSX.writeFile(wb, `mapeamento-${safe}.xlsx`);
 }
 
-// referenced by store; empty set = every column shown
-export { CORE_KEYS };
