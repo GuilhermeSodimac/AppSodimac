@@ -4,22 +4,25 @@ import { newCandidatoId } from "@/lib/vagas-data";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useAuth } from "@/lib/auth-store";
 import { useFilters } from "@/lib/filter-store";
-import { STATUS_OPTIONS, STATUS_COLOR, detectDuplicates } from "@/lib/candidato-schema";
+import { STATUS_COLOR, detectDuplicates } from "@/lib/candidato-schema";
+import { useLists, isDiscardStatus } from "@/lib/lists-store";
 import { parseXlsxForVaga, exportVagaBase } from "@/lib/xlsx-utils";
 import { CandidatoDialog } from "./CandidatoDialog";
+import { NewOptionsDialog } from "./NewOptionsDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Plus, Upload, Download, Search, Pencil, Trash2, Users, ExternalLink, MessageCircle } from "lucide-react";
+import { Plus, Upload, Download, Search, Pencil, Trash2, Users, ExternalLink, MessageCircle, AlertCircle } from "lucide-react";
 
 type SortKey = "nome" | "status" | "pretensao" | "responsavel_rh";
 
 export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
   const { addCandidato, updateCandidato, removeCandidato, appendCandidatosToVaga } = useVagasStore();
-  const { isEditor, email } = useAuth();
+  const { isEditor, isAdmin, email } = useAuth();
   const modo = useFilters((s) => s.modoEdicao);
   const canWrite = isEditor && modo;
+  const { statusOptionsFor, motivoOptionsFor, ensureStatus, ensureMotivos, detectNewStatus, detectNewMotivos } = useLists();
 
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -34,6 +37,12 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
   const [dlgOpen, setDlgOpen] = useState<null | { mode: "add" | "edit"; c?: Candidato }>(null);
   const [obsOpen, setObsOpen] = useState<null | Candidato>(null);
   const [importPreview, setImportPreview] = useState<null | { candidatos: Candidato[]; novos: number; duplicados: number }>(null);
+  const [novosDialog, setNovosDialog] = useState<null | { novosStatus: string[]; novosMotivos: string[] }>(null);
+
+  const usedStatus = useMemo(() => Array.from(new Set(vaga.candidatos.map((c) => c.status).filter(Boolean))) as string[], [vaga.candidatos]);
+  const usedMotivos = useMemo(() => Array.from(new Set(vaga.candidatos.map((c) => c.motivo).filter(Boolean))) as string[], [vaga.candidatos]);
+  const statusOptions = useMemo(() => statusOptionsFor(usedStatus), [statusOptionsFor, usedStatus]);
+  const motivoOptions = useMemo(() => motivoOptionsFor(usedMotivos), [motivoOptionsFor, usedMotivos]);
 
   const responsaveis = useMemo(
     () => Array.from(new Set(vaga.candidatos.map((c) => c.responsavel_rh).filter(Boolean))) as string[],
@@ -88,8 +97,26 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
     let toAdd = importPreview.candidatos;
     if (mode === "skip-dup") toAdd = toAdd.filter((c) => !detectDuplicates(vaga.candidatos, c).length);
     toAdd = toAdd.map((c) => ({ ...c, id: c.id ?? newCandidatoId() }));
+
+    // Detecta novos status/motivos que apareceram na planilha
+    const novosStatus = detectNewStatus(toAdd.map((c) => c.status).filter(Boolean) as string[]);
+    const novosMotivos = detectNewMotivos(toAdd.map((c) => c.motivo).filter(Boolean) as string[]);
+
     await appendCandidatosToVaga(vaga.id, toAdd);
     setImportPreview(null);
+
+    if (isAdmin && (novosStatus.length || novosMotivos.length)) {
+      setNovosDialog({ novosStatus, novosMotivos });
+    }
+  }
+
+  async function decideNovos(action: "add" | "keep" | "ignore") {
+    if (!novosDialog) return;
+    if (action === "add") {
+      await ensureStatus(novosDialog.novosStatus);
+      await ensureMotivos(novosDialog.novosMotivos);
+    }
+    setNovosDialog(null);
   }
 
   const patch = (c: Candidato, p: Partial<Candidato>) => c.id && updateCandidato(vaga.id, c.id, p, email ?? undefined);
