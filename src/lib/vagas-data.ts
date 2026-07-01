@@ -482,20 +482,15 @@ export function estatPretensao(cs: Candidato[]) {
 }
 
 export function ativos(cs: Candidato[]) {
-  const ativosSet = new Set([
-    "Agendar com RH", "Entrevista RH", "Entrevista Gestor",
-    "Pendente feedback Gestor", "Verificar pretensão",
-    "Em andamento", "Interessado", "Abordado", "Shortlist", "Finalista", "Proposta",
-  ]);
-  return cs.filter((c) => ativosSet.has(c.status)).length;
+  return cs.filter((c) => classifyStatus(c.status) === "ativo").length;
 }
 
 export function descartados(cs: Candidato[]) {
-  const set = new Set([
-    "Reprovado pelo RH", "Reprovado pelo Gestor", "Fora do perfil",
-    "Declinou", "Não recomendado", "Sem interesse", "Descartado", "Reprovado",
-  ]);
-  return cs.filter((c) => set.has(c.status)).length;
+  return cs.filter((c) => classifyStatus(c.status) === "descartado").length;
+}
+
+export function semRetorno(cs: Candidato[]) {
+  return cs.filter((c) => classifyStatus(c.status) === "sem_retorno").length;
 }
 
 export function formatBRL(v: number) {
