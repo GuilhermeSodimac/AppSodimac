@@ -30,7 +30,7 @@ export const Route = createFileRoute("/")({
 
 function Page() {
   const navigate = useNavigate();
-  const { ready, userId, init, isEditor, isRecruiter } = useAuth();
+  const { ready, userId, init, isWriter, isRecruiter } = useAuth();
   const vagas = useVagasStore((s) => s.vagas);
   const loaded = useVagasStore((s) => s.loaded);
   const responsavel = useFilters((s) => s.responsavelRH);
@@ -97,7 +97,7 @@ function Page() {
 
           <footer className="mt-16 border-t border-border pt-6 text-xs text-muted-foreground flex justify-between gap-3 flex-wrap">
             <span>Dados sincronizados em tempo real. Filtros e modo edição persistem por usuário.</span>
-            {isEditor && modo && (
+            {isWriter && modo && (
               <Button size="sm" variant="outline" onClick={() => setOpenNova(true)}>
                 <Plus className="h-3.5 w-3.5 mr-1" /> Nova vaga
               </Button>

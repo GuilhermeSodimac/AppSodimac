@@ -7,9 +7,10 @@ type Props = {
   onChange: (opts: { userId: string | null; nome: string }) => void;
   className?: string;
   includeUnassigned?: boolean;
+  disabled?: boolean;
 };
 
-export function ResponsavelSelect({ userId, fallbackName, onChange, className, includeUnassigned = true }: Props) {
+export function ResponsavelSelect({ userId, fallbackName, onChange, className, includeUnassigned = true, disabled }: Props) {
   const profiles = useProfiles((s) => s.profiles);
   const loaded = useProfiles((s) => s.loaded);
   const load = useProfiles((s) => s.load);
@@ -21,6 +22,7 @@ export function ResponsavelSelect({ userId, fallbackName, onChange, className, i
 
   return (
     <select
+      disabled={disabled}
       value={userId ?? ""}
       onChange={(e) => {
         const uid = e.target.value || null;
