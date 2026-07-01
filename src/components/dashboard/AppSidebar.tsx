@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Search, ChevronRight, LayoutDashboard, Briefcase, ListChecks, Upload, Users, Settings } from "lucide-react";
+import { Search, ChevronRight, LayoutDashboard, ListChecks, Upload, Users, Settings } from "lucide-react";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useFilters, normalizaResponsavel } from "@/lib/filter-store";
 import { ativos } from "@/lib/vagas-data";
