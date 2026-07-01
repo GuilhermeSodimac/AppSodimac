@@ -64,10 +64,16 @@ function KpiBox({ label, value, tone }: { label: string; value: React.ReactNode;
     : tone === "warn"    ? "text-warn-foreground"
     : tone === "info"    ? "text-info"
     : "text-foreground";
+  const accent =
+    tone === "success" ? "before:bg-success"
+    : tone === "danger" ? "before:bg-danger"
+    : tone === "warn"    ? "before:bg-warn"
+    : tone === "info"    ? "before:bg-info"
+    : "before:bg-transparent";
   return (
-    <div className="rounded-xl border border-border bg-card px-5 py-4">
-      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className={`mt-2 text-3xl font-semibold tabular-nums ${color}`}>{value}</div>
+    <div className={`relative overflow-hidden rounded-lg border border-border bg-card px-4 py-3.5 shadow-sm transition-colors hover:border-foreground/20 before:absolute before:left-0 before:top-0 before:h-full before:w-[3px] ${accent}`}>
+      <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
+      <div className={`mt-1.5 text-2xl font-bold tabular-nums leading-none ${color}`}>{value}</div>
     </div>
   );
 }
