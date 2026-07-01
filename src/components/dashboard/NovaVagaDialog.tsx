@@ -1,15 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { slugify, useVagasStore, type Criticidade, type Risco } from "@/lib/vagas-store";
+import { useAuth } from "@/lib/auth-store";
+import { useProfiles } from "@/lib/profiles-store";
 import { ResponsavelSelect } from "./ResponsavelSelect";
 
 export function NovaVagaDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const addVaga = useVagasStore((s) => s.addVaga);
   const vagas = useVagasStore((s) => s.vagas);
+  const { isRecruiter, isAdmin, userId, email } = useAuth();
+  const profiles = useProfiles((s) => s.profiles);
+  const meProfile = profiles.find((p) => p.user_id === userId);
+  const meName = meProfile?.nome || meProfile?.email || email || "";
   const [f, setF] = useState({
     nome: "", area: "", senioridade: "",
     solicitante: "", responsavel: "", responsavelUserId: null as string | null,
@@ -17,6 +23,14 @@ export function NovaVagaDialog({ open, onClose }: { open: boolean; onClose: () =
     proximoPasso: "", cenario: "", pontosAtencao: "",
     criticidade: "Média" as Criticidade, risco: "Moderado" as Risco,
   });
+
+  // Recrutador: força a si mesmo como responsável.
+  useEffect(() => {
+    if (open && isRecruiter && userId) {
+      setF((cur) => ({ ...cur, responsavelUserId: userId, responsavel: meName }));
+    }
+  }, [open, isRecruiter, userId, meName]);
+
 
   function submit() {
     if (!f.nome.trim()) return;
@@ -58,11 +72,15 @@ export function NovaVagaDialog({ open, onClose }: { open: boolean; onClose: () =
           <Field label="Senioridade"><Input value={f.senioridade} onChange={(e) => setF({ ...f, senioridade: e.target.value })} /></Field>
           <Field label="Solicitante"><Input value={f.solicitante} onChange={(e) => setF({ ...f, solicitante: e.target.value })} /></Field>
           <Field label="Responsável RH">
-            <ResponsavelSelect
-              userId={f.responsavelUserId}
-              fallbackName={f.responsavel}
-              onChange={({ userId, nome }) => setF({ ...f, responsavelUserId: userId, responsavel: nome })}
-            />
+            {isRecruiter && !isAdmin ? (
+              <Input value={meName} disabled title="Recrutador só pode criar vagas em seu próprio nome" />
+            ) : (
+              <ResponsavelSelect
+                userId={f.responsavelUserId}
+                fallbackName={f.responsavel}
+                onChange={({ userId: uid, nome }) => setF({ ...f, responsavelUserId: uid, responsavel: nome })}
+              />
+            )}
           </Field>
           <Field label="Modelo"><Input value={f.modelo} onChange={(e) => setF({ ...f, modelo: e.target.value })} /></Field>
           <Field label="Localidade"><Input value={f.localidade} onChange={(e) => setF({ ...f, localidade: e.target.value })} /></Field>
