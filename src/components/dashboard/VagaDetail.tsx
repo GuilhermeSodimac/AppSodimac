@@ -32,7 +32,7 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
     andamento: kpiOv.andamento ?? String(at),
     descartados: kpiOv.descartados ?? String(desc),
     semRetorno: kpiOv.semRetorno ?? String(stByStatus.find(s => s.status === "Sem retorno")?.total ?? 0),
-    pretensaoMediana: kpiOv.pretensaoMediana ?? (pret ? formatBRL(pret.mediana) : "—"),
+    pretensaoMediana: kpiOv.pretensaoMediana ?? (pret ? formatBRLCompact(pret.mediana) : "—"),
     conversao: kpiOv.conversao ?? (total ? `${((at / total) * 100).toFixed(1)}%` : "—"),
   };
 
