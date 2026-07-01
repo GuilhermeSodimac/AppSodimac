@@ -165,6 +165,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_role: {
+        Args: { _role: Database["public"]["Enums"]["app_role"] }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "editor" | "admin" | "viewer" | "recrutador"
