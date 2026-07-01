@@ -38,10 +38,12 @@ function Page() {
   const loadProfiles = useProfiles((s) => s.load);
   const profilesLoaded = useProfiles((s) => s.loaded);
 
-  const [view, setView] = useState<ViewKey>({ kind: "exec" });
+  const [view, setView] = useState<ViewKey>({ kind: "vagas" });
   const [openNova, setOpenNova] = useState(false);
 
   useEffect(() => { init(); }, [init]);
+  // Redireciona a rota antiga "exec" (Painel de Gestão de Vagas) para a tela unificada.
+  useEffect(() => { if (view.kind === "exec") setView({ kind: "vagas" }); }, [view]);
   useEffect(() => {
     if (!ready) return;
     if (!userId) { navigate({ to: "/auth" }); return; }
