@@ -156,7 +156,7 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
           <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input className="pl-8" placeholder="Buscar por nome, WhatsApp, LinkedIn ou observações…" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(0); }} />
         </div>
-        <FilterSel value={fStatus} onChange={(v) => { setFStatus(v); setPage(0); }} placeholder="Status" options={STATUS_OPTIONS} />
+        <FilterSel value={fStatus} onChange={(v) => { setFStatus(v); setPage(0); }} placeholder="Status" options={statusOptions} />
         <FilterSel value={fResp} onChange={(v) => { setFResp(v); setPage(0); }} placeholder="Responsável" options={responsaveis} />
         <Input placeholder="Pretensão mín. (R$)" type="number" value={fPretMin} onChange={(e) => { setFPretMin(e.target.value); setPage(0); }} />
       </div>
@@ -183,6 +183,7 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
                   <th className="px-3 py-2">WhatsApp</th>
                   <th className="px-3 py-2">Currículo / LinkedIn</th>
                   <Th onClick={() => toggleSort("status")}>Status</Th>
+                  <th className="px-3 py-2">Motivo do Descarte</th>
                   <Th onClick={() => toggleSort("pretensao")} className="text-right">Pretensão</Th>
                   <th className="px-3 py-2">Observações</th>
                   <th className="px-3 py-2 w-20 text-right">Ações</th>
@@ -210,11 +211,19 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
                     </td>
                     <td className="px-3 py-2">
                       {canWrite ? (
-                        <InlineSelect value={c.status} options={STATUS_OPTIONS}
-                          onChange={(v) => patch(c, { status: v, statusOriginal: v })} />
+                        <InlineSelect value={c.status} options={statusOptions}
+                          onChange={(v) => patch(c, { status: v, statusOriginal: v, ...(isDiscardStatus(v) ? {} : { motivo: undefined }) })} />
                       ) : (
                         <StatusChip status={c.status} />
                       )}
+                    </td>
+                    <td className={`px-3 py-2 min-w-[200px] ${isDiscardStatus(c.status) ? "bg-warn/5 border-l-2 border-warn" : ""}`}>
+                      <MotivoCell
+                        c={c}
+                        options={motivoOptions}
+                        canWrite={!!canWrite}
+                        onChange={(v) => patch(c, { motivo: v })}
+                      />
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {canWrite ? (
