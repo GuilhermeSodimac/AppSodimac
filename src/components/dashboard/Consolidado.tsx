@@ -43,10 +43,14 @@ export function Consolidado({ vagas }: { vagas: Vaga[] }) {
               </span>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3 text-center min-w-[280px]">
+          <div className="grid grid-cols-2 gap-3 text-center min-w-[320px]">
             <div className="rounded-lg bg-white/10 px-4 py-3">
               <div className="text-3xl font-semibold">{vagas.length}</div>
-              <div className="text-[10px] uppercase tracking-wider opacity-70 mt-1">Total</div>
+              <div className="text-[10px] uppercase tracking-wider opacity-70 mt-1">Vagas</div>
+            </div>
+            <div className="rounded-lg bg-white/10 px-4 py-3">
+              <div className="text-3xl font-semibold">{totalCand}</div>
+              <div className="text-[10px] uppercase tracking-wider opacity-70 mt-1">Candidatos</div>
             </div>
             <div className="rounded-lg bg-danger/30 px-4 py-3">
               <div className="text-3xl font-semibold">{criticas}</div>
@@ -57,6 +61,7 @@ export function Consolidado({ vagas }: { vagas: Vaga[] }) {
               <div className="text-[10px] uppercase tracking-wider opacity-90 mt-1">Atenção</div>
             </div>
           </div>
+
         </div>
       </header>
 
