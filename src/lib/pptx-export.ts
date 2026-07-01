@@ -1,5 +1,5 @@
 import PptxGenJS from "pptxgenjs";
-import { ativos, contarPorMotivo, contarPorStatus, descartados, estatPretensao, formatBRL } from "./vagas-data";
+import { ativos, contarPorMotivo, contarPorStatus, descartados, semRetorno, estatPretensao, formatBRL } from "./vagas-data";
 import type { Vaga } from "./vagas-store";
 
 const NAVY = "1E2761";
