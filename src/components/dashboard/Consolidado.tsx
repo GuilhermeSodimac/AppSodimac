@@ -171,12 +171,30 @@ function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void
         </div>
       )}
 
-      {vaga.cfg.proximoPasso && (
-        <div className="border-t border-border pt-3">
-          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Próximo passo</div>
-          <p className="mt-0.5 text-sm text-foreground/80 line-clamp-2">{vaga.cfg.proximoPasso}</p>
+      <div className="border-t border-border pt-3 grid gap-2.5 sm:grid-cols-2">
+        <div className="rounded-md border border-info/20 bg-info/5 px-3 py-2">
+          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-info font-semibold">
+            <span className="h-1.5 w-1.5 rounded-full bg-info" /> Cenário Atual
+          </div>
+          <p
+            className="mt-1 text-xs text-foreground/85 line-clamp-3 leading-snug"
+            title={vaga.cfg.cenario || undefined}
+          >
+            {vaga.cfg.cenario?.trim() ? vaga.cfg.cenario : <span className="italic text-muted-foreground">Cenário não informado</span>}
+          </p>
         </div>
-      )}
+        <div className={`rounded-md border px-3 py-2 ${vaga.cfg.pontosAtencao?.trim() ? "border-warn/30 bg-warn/10" : "border-border bg-muted/30"}`}>
+          <div className={`flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-semibold ${vaga.cfg.pontosAtencao?.trim() ? "text-warn-foreground" : "text-muted-foreground"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${vaga.cfg.pontosAtencao?.trim() ? "bg-warn" : "bg-muted-foreground/40"}`} /> Pontos Críticos / Atenção
+          </div>
+          <p
+            className="mt-1 text-xs text-foreground/85 line-clamp-3 leading-snug whitespace-pre-line"
+            title={vaga.cfg.pontosAtencao || undefined}
+          >
+            {vaga.cfg.pontosAtencao?.trim() ? vaga.cfg.pontosAtencao : <span className="italic text-muted-foreground">Não informado</span>}
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
