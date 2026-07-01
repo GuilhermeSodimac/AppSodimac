@@ -3,7 +3,7 @@ import { Search, ExternalLink, Trash2 } from "lucide-react";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useAuth } from "@/lib/auth-store";
 import { useFilters, normalizaResponsavel } from "@/lib/filter-store";
-import { ativos, descartados, estatPretensao, formatBRL } from "@/lib/vagas-data";
+import { ativos, descartados, semRetorno, estatPretensao, formatBRL } from "@/lib/vagas-data";
 import { Button } from "@/components/ui/button";
 import { NovaVagaDialog } from "./NovaVagaDialog";
 
@@ -81,7 +81,7 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
           <tbody>
             {filtered.map((v) => {
               const pret = estatPretensao(v.candidatos);
-              const sr = v.candidatos.filter((c) => c.status === "Sem retorno").length;
+              const sr = semRetorno(v.candidatos);
               return (
                 <tr key={v.id} className="border-t hover:bg-muted/30 cursor-pointer" onClick={() => onOpen(v.id)}>
                   <td className="px-4 py-3 font-medium">{v.nome}</td>

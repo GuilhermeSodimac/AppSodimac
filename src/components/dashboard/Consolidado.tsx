@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Upload, Download, Pencil, Search, Plus, Trash2, X, ExternalLink } from "lucide-react";
 import {
-  contarPorStatus, ativos, descartados, estatPretensao,
+  contarPorStatus, ativos, descartados, semRetorno, estatPretensao,
   contarNaoInformouMotivo, STATUS_COR, formatBRLCompact,
 } from "@/lib/vagas-data";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
@@ -35,14 +35,12 @@ function FunilBar({ vaga }: { vaga: Vaga }) {
   const total = Math.max(1, vaga.candidatos.length);
   const a = ativos(vaga.candidatos);
   const d = descartados(vaga.candidatos);
-  const sr = vaga.candidatos.filter((c) => c.status === "Sem retorno").length;
-  const other = Math.max(0, total - a - d - sr);
+  const sr = semRetorno(vaga.candidatos);
   const seg = (v: number) => `${(v / total) * 100}%`;
   return (
     <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
       {a > 0 && <div style={{ width: seg(a), background: TONE_HEX.success }} />}
-      {sr > 0 && <div style={{ width: seg(sr), background: TONE_HEX.muted }} />}
-      {other > 0 && <div style={{ width: seg(other), background: TONE_HEX.info }} />}
+      {sr > 0 && <div style={{ width: seg(sr), background: TONE_HEX.warn }} />}
       {d > 0 && <div style={{ width: seg(d), background: TONE_HEX.danger }} />}
     </div>
   );
@@ -101,7 +99,7 @@ function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void
   const desc = descartados(vaga.candidatos);
   const pretensao = estatPretensao(vaga.candidatos);
   const statusList = contarPorStatus(vaga.candidatos);
-  const sr = vaga.candidatos.filter((c) => c.status === "Sem retorno").length;
+  const sr = semRetorno(vaga.candidatos);
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 space-y-4">
@@ -239,7 +237,7 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
   const totalCand = vagasFiltradas.reduce((s, v) => s + v.candidatos.length, 0);
   const totalAtivos = vagasFiltradas.reduce((s, v) => s + ativos(v.candidatos), 0);
   const totalDesc = vagasFiltradas.reduce((s, v) => s + descartados(v.candidatos), 0);
-  const totalSR = vagasFiltradas.reduce((s, v) => s + v.candidatos.filter((c) => c.status === "Sem retorno").length, 0);
+  const totalSR = vagasFiltradas.reduce((s, v) => s + semRetorno(v.candidatos), 0);
   const criticas = vagasFiltradas.filter((v) => v.cfg.criticidade === "Crítica").length;
   const naoInformouMotivo = vagasFiltradas.reduce((s, v) => s + contarNaoInformouMotivo(v.candidatos), 0);
 

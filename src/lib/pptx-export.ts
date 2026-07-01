@@ -1,5 +1,5 @@
 import PptxGenJS from "pptxgenjs";
-import { ativos, contarPorMotivo, contarPorStatus, descartados, estatPretensao, formatBRL } from "./vagas-data";
+import { ativos, contarPorMotivo, contarPorStatus, descartados, semRetorno, estatPretensao, formatBRL } from "./vagas-data";
 import type { Vaga } from "./vagas-store";
 
 const NAVY = "1E2761";
@@ -25,7 +25,7 @@ export function exportPptx(vagas: Vaga[], textos: Record<string, string>) {
   const tot = vagas.reduce((s, v) => s + v.candidatos.length, 0);
   const at = vagas.reduce((s, v) => s + ativos(v.candidatos), 0);
   const des = vagas.reduce((s, v) => s + descartados(v.candidatos), 0);
-  const sr = vagas.reduce((s, v) => s + v.candidatos.filter((c) => c.status === "Sem retorno").length, 0);
+  const sr = vagas.reduce((s, v) => s + semRetorno(v.candidatos), 0);
 
   const cs = p.addSlide();
   cs.background = { color: "FFFFFF" };
@@ -54,7 +54,7 @@ export function exportPptx(vagas: Vaga[], textos: Record<string, string>) {
     tCell(v.cfg.solicitante),
     tCell(String(v.candidatos.length)),
     tCell(String(ativos(v.candidatos))),
-    tCell(String(v.candidatos.filter((c) => c.status === "Sem retorno").length)),
+    tCell(String(semRetorno(v.candidatos))),
     tCell(v.cfg.criticidade),
     tCell(v.cfg.risco),
   ]);
@@ -78,7 +78,7 @@ export function exportPptx(vagas: Vaga[], textos: Record<string, string>) {
       { l: "Mapeados", v: String(total) },
       { l: "Em andamento", v: String(a) },
       { l: "Descartados", v: String(d) },
-      { l: "Sem retorno", v: String(v.candidatos.filter((c) => c.status === "Sem retorno").length) },
+      { l: "Sem retorno", v: String(semRetorno(v.candidatos)) },
       { l: "Pretensão mediana", v: pret ? formatBRL(pret.mediana) : "—" },
     ];
     rowK.forEach((k, i) => {

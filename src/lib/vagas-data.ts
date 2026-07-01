@@ -84,21 +84,88 @@ export const FUNIL_ORDEM = [
   "Não recomendado",
 ] as const;
 
-// Cores por categoria de status (semânticas - definidas em styles.css)
-export const STATUS_COR: Record<string, string> = {
-  "Sem retorno": "muted",
-  "Sem interesse": "warn",
-  "Fora do perfil": "warn",
-  "Reprovado pelo RH": "danger",
-  "Reprovado pelo Gestor": "danger",
-  "Declinou": "danger",
-  "Não recomendado": "danger",
-  "Agendar com RH": "info",
-  "Entrevista RH": "success",
-  "Entrevista Gestor": "success",
-  "Pendente feedback Gestor": "info",
-  "Verificar pretensão": "warn",
-};
+// ---------- CLASSIFICAÇÃO DE STATUS (fonte única de verdade) ----------
+// Normaliza qualquer variação para uma chave: remove acentos, (a)/(o),
+// parênteses, pontuação e minúscula.
+function normStatusKey(s: string | undefined | null): string {
+  return (s ?? "")
+    .toString()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\([aoás]+\)/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+const DESCARTADO_KEYS = new Set(
+  [
+    "declinou", "declinado", "candidato declinou", "declinio",
+    "sem interesse", "nao interessado",
+    "reprovado", "reprovado rh", "reprovado pelo rh", "reprovada pelo rh",
+    "reprovado gestor", "reprovado pelo gestor", "reprovada pelo gestor",
+    "reprovado pela gestao", "reprovada pela gestao", "reprovado gestao",
+    "fora do perfil", "fora do perfil tecnico", "fora do perfil comportamental",
+    "fora da faixa",
+    "nao recomendado",
+    "descartado", "descartada",
+    "sem fit", "nao fit",
+  ].map(normStatusKey),
+);
+
+const SEM_RETORNO_KEYS = new Set(
+  [
+    "sem retorno",
+    "sem resposta",
+    "aguardando retorno do candidato",
+    "aguardando retorno candidato",
+  ].map(normStatusKey),
+);
+
+const ATIVO_KEYS = new Set(
+  [
+    "mapeado", "abordado", "interessado", "em andamento", "triagem",
+    "verificar pretensao",
+    "agendar entrevista", "agendar com rh", "agendar com gestor",
+    "entrevista rh", "entrevista com rh",
+    "entrevista gestor", "entrevista com gestor", "entrevista gestao",
+    "entrevista tecnica",
+    "aguardando feedback",
+    "aguardando retorno do gestor", "aguardando retorno gestor",
+    "aguardando avaliacao",
+    "pendente feedback gestor", "pendente feedback do gestor",
+    "shortlist", "finalista", "proposta",
+    "aprovado", "aprovado rh", "aprovado pelo rh", "aprovado gestor", "aprovado pelo gestor",
+    "contratado",
+  ].map(normStatusKey),
+);
+
+export type StatusClass = "ativo" | "sem_retorno" | "descartado" | "outro";
+
+export function classifyStatus(status: string | undefined | null): StatusClass {
+  const k = normStatusKey(status);
+  if (!k) return "outro";
+  if (DESCARTADO_KEYS.has(k)) return "descartado";
+  if (SEM_RETORNO_KEYS.has(k)) return "sem_retorno";
+  if (ATIVO_KEYS.has(k)) return "ativo";
+  // fallbacks por substring (protege contra variações não catalogadas)
+  if (/reprovad|declin|fora do perfil|sem interesse|descartad|nao recomendad|sem fit/.test(k)) return "descartado";
+  if (/sem retorno|sem resposta/.test(k)) return "sem_retorno";
+  if (/entrevista|agendar|shortlist|finalista|proposta|aprovad|aguardando|pendente feedback|contratad|triagem|interessad|abordad|mapead/.test(k)) return "ativo";
+  return "outro";
+}
+
+// Cores por status — derivadas da classificação (fonte única).
+// Consumidores antigos continuam usando STATUS_COR[status].
+export const STATUS_COR = new Proxy({} as Record<string, string>, {
+  get(_t, prop: string) {
+    const c = classifyStatus(prop);
+    if (c === "ativo") return "success";
+    if (c === "descartado") return "danger";
+    if (c === "sem_retorno") return "warn";
+    return "muted";
+  },
+});
 
 // ---------- DADOS BRUTOS (da planilha) ----------
 
@@ -415,20 +482,15 @@ export function estatPretensao(cs: Candidato[]) {
 }
 
 export function ativos(cs: Candidato[]) {
-  const ativosSet = new Set([
-    "Agendar com RH", "Entrevista RH", "Entrevista Gestor",
-    "Pendente feedback Gestor", "Verificar pretensão",
-    "Em andamento", "Interessado", "Abordado", "Shortlist", "Finalista", "Proposta",
-  ]);
-  return cs.filter((c) => ativosSet.has(c.status)).length;
+  return cs.filter((c) => classifyStatus(c.status) === "ativo").length;
 }
 
 export function descartados(cs: Candidato[]) {
-  const set = new Set([
-    "Reprovado pelo RH", "Reprovado pelo Gestor", "Fora do perfil",
-    "Declinou", "Não recomendado", "Sem interesse", "Descartado", "Reprovado",
-  ]);
-  return cs.filter((c) => set.has(c.status)).length;
+  return cs.filter((c) => classifyStatus(c.status) === "descartado").length;
+}
+
+export function semRetorno(cs: Candidato[]) {
+  return cs.filter((c) => classifyStatus(c.status) === "sem_retorno").length;
 }
 
 export function formatBRL(v: number) {
