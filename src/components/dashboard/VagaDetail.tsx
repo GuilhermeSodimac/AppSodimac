@@ -93,6 +93,7 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
                   <ResponsavelSelect
                     userId={vaga.responsavelUserId ?? null}
                     fallbackName={cfg.responsavel}
+                    disabled={lockResponsavel}
                     onChange={({ userId, nome }) => setResponsavel(vaga.id, userId, nome || cfg.responsavel)}
                     className="h-8 w-full rounded-md bg-white/10 text-white px-2 text-sm border-none outline-none"
                   />
@@ -193,6 +194,7 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
         <div className="space-y-1">
           <div className="text-xs">Responsável RH</div>
           <ResponsavelSelect userId={vaga.responsavelUserId ?? null} fallbackName={cfg.responsavel}
+            disabled={lockResponsavel}
             onChange={({ userId, nome }) => setResponsavel(vaga.id, userId, nome || cfg.responsavel)} />
         </div>
         <FieldRow label="Modelo" value={cfg.modelo} onChange={(v) => setCfg(vaga.id, { modelo: v })} />
