@@ -9,7 +9,7 @@ export function GlobalFilters() {
   const setResponsavel = useFilters((s) => s.setResponsavelRH);
   const modo = useFilters((s) => s.modoEdicao);
   const setModo = useFilters((s) => s.setModoEdicao);
-  const { email, role, isEditor, isRecruiter, signOut } = useAuth();
+  const { email, role, isWriter, isRecruiter, signOut } = useAuth();
   const profilesLoaded = useProfiles((s) => s.loaded);
   const loadProfiles = useProfiles((s) => s.load);
   const profiles = useProfiles((s) => s.profiles);
@@ -30,7 +30,7 @@ export function GlobalFilters() {
         {isRecruiter ? (
           <div className="flex items-center gap-2 text-xs bg-info/10 text-info px-3 py-1.5 rounded-md">
             <Lock className="h-3.5 w-3.5" />
-            Visualizando apenas as vagas em que você é Responsável RH.
+            Você tem gestão completa das vagas em que é Responsável RH.
           </div>
         ) : (
           <div className="flex items-center gap-2 text-xs">
@@ -52,7 +52,7 @@ export function GlobalFilters() {
         )}
 
         <div className="ml-auto flex items-center gap-2">
-          {isEditor && (
+          {isWriter && (
             <button
               onClick={() => { setModo(!modo); saveAndShow(); }}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${modo ? "bg-primary text-primary-foreground" : "border border-input text-foreground hover:bg-muted"}`}
