@@ -237,7 +237,7 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
   const totalCand = vagasFiltradas.reduce((s, v) => s + v.candidatos.length, 0);
   const totalAtivos = vagasFiltradas.reduce((s, v) => s + ativos(v.candidatos), 0);
   const totalDesc = vagasFiltradas.reduce((s, v) => s + descartados(v.candidatos), 0);
-  const totalSR = vagasFiltradas.reduce((s, v) => s + v.candidatos.filter((c) => c.status === "Sem retorno").length, 0);
+  const totalSR = vagasFiltradas.reduce((s, v) => s + semRetorno(v.candidatos), 0);
   const criticas = vagasFiltradas.filter((v) => v.cfg.criticidade === "Crítica").length;
   const naoInformouMotivo = vagasFiltradas.reduce((s, v) => s + contarNaoInformouMotivo(v.candidatos), 0);
 
