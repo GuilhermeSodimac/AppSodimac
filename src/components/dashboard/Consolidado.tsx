@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Upload, Download, Pencil, Search, Plus, Trash2, X, ExternalLink } from "lucide-react";
 import {
-  contarPorStatus, ativos, descartados, estatPretensao,
+  contarPorStatus, ativos, descartados, semRetorno, estatPretensao,
   contarNaoInformouMotivo, STATUS_COR, formatBRLCompact,
 } from "@/lib/vagas-data";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
