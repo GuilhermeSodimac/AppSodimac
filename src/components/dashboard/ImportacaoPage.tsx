@@ -41,11 +41,11 @@ export function ImportacaoPage({ vagasFiltradas }: { vagasFiltradas: Vaga[] }) {
     if (!preview) return;
     const myName = meProfile?.nome || meProfile?.email || email || "";
     for (const v of preview.vagas) {
-      const payload = v as unknown as Parameters<typeof upsert>[1] & { responsavelUserId?: string | null; cfg?: { responsavel?: string } };
+      const payload = { ...(v as unknown as Record<string, unknown>) } as Parameters<typeof upsert>[1];
       if (isRecruiter && userId) {
-        // Regra de segurança: recrutador sempre importa como próprio responsável.
-        payload.responsavelUserId = userId;
-        payload.cfg = { ...(payload.cfg ?? {}), responsavel: myName };
+        (payload as unknown as { responsavelUserId?: string | null }).responsavelUserId = userId;
+        const curCfg = ((payload as unknown as { cfg?: Record<string, unknown> }).cfg ?? {}) as Record<string, unknown>;
+        (payload as unknown as { cfg?: Record<string, unknown> }).cfg = { ...curCfg, responsavel: myName };
         payload.candidatos = (payload.candidatos ?? []).map((c) => ({ ...c, responsavel_rh: myName }));
       }
       await upsert(v.id, payload);
