@@ -3,7 +3,25 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 type Role = "admin" | "editor" | "recrutador" | "viewer";
 
-async function assertAdmin(userId: string) {
+async function assertAdmin(supabase: unknown, userId: string) {
+  const client = supabase as {
+    from: (table: string) => {
+      select: (columns: string) => {
+        eq: (column: string, value: string) => { eq: (column: string, value: string) => { limit: (count: number) => Promise<{ data: unknown[] | null; error: { message: string } | null }> } };
+      };
+    };
+  };
+  const { data, error } = await client
+    .from("user_roles")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("role", "admin")
+    .limit(1);
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Forbidden — apenas administradores.");
+}
+
+async function assertAdminPrivileged(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("user_roles")
@@ -22,7 +40,7 @@ export const adminCreateUser = createServerFn({ method: "POST" })
     responsavelRh?: string; role: Role; status?: "ativo" | "inativo";
   }) => data)
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertAdmin(context.supabase, context.userId);
     if (!data.email || !data.password || data.password.length < 6) {
       throw new Error("Email e senha (mínimo 6 caracteres) são obrigatórios.");
     }
@@ -89,7 +107,7 @@ export const adminUpdateProfile = createServerFn({ method: "POST" })
     responsavel_rh?: string; role: Role; status: "ativo" | "inativo";
   }) => data)
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertAdmin(context.supabase, context.userId);
     if (!data.user_id || !data.email) throw new Error("Usuário e email são obrigatórios.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -117,7 +135,7 @@ export const adminUpdateUserPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { userId: string; newPassword: string }) => data)
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertAdmin(context.supabase, context.userId);
     if (!data.newPassword || data.newPassword.length < 6) {
       throw new Error("A senha precisa ter pelo menos 6 caracteres.");
     }
@@ -134,7 +152,7 @@ export const adminSetUserStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { userId: string; status: "ativo" | "inativo" }) => data)
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }> };
     const { error } = await admin.rpc("admin_set_status", { _target: data.userId, _status: data.status });
@@ -146,7 +164,7 @@ export const adminDeleteUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { userId: string }) => data)
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertAdminPrivileged(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
     if (error) throw new Error(error.message);
