@@ -79,17 +79,11 @@ function Page() {
       <div className="flex-1 min-w-0 flex flex-col">
         <GlobalFilters />
         <main className="flex-1 px-4 md:px-8 py-6 md:py-8">
-          {view.kind === "exec" && (
+          {(view.kind === "exec" || view.kind === "vagas") && (
             <Consolidado
               vagas={vagasFiltradas}
               onOpenVaga={(id) => setView({ kind: "vaga", id })}
               onGoToImportacao={() => setView({ kind: "importacao" })}
-            />
-          )}
-          {view.kind === "vagas" && (
-            <VagasTable
-              vagas={vagasFiltradas}
-              onOpen={(id) => setView({ kind: "vaga", id })}
             />
           )}
           {view.kind === "plano" && <PlanoAcao vagas={vagasFiltradas} />}
