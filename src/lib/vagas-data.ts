@@ -529,6 +529,11 @@ export function semRetorno(cs: Candidato[]) {
   return cs.filter((c) => classifyStatus(c.status) === "sem_retorno").length;
 }
 
+export function contratados(cs: Candidato[]) {
+  return cs.filter((c) => classifyStatus(c.status) === "contratado").length;
+}
+
+
 export function formatBRL(v: number) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 }
