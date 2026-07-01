@@ -88,8 +88,8 @@ export function exportPptx(vagas: Vaga[], textos: Record<string, string>) {
     });
 
     // Cenário
-    s.addText("Cenário atual", { x: 0.5, y: 2.6, w: 12.3, h: 0.3, fontSize: 12, bold: true, color: NAVY_DARK });
-    s.addText(v.cfg.cenario, { x: 0.5, y: 2.9, w: 12.3, h: 1.0, fontSize: 11, color: TEXT, valign: "top" });
+    s.addText("Cenário Atual", { x: 0.5, y: 2.6, w: 12.3, h: 0.3, fontSize: 12, bold: true, color: NAVY_DARK });
+    s.addText(v.cfg.cenario || "Cenário não informado", { x: 0.5, y: 2.9, w: 12.3, h: 1.0, fontSize: 11, color: TEXT, valign: "top" });
 
     // Charts side by side
     const statusData = contarPorStatus(v.candidatos).slice(0, 7);
