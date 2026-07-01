@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useVagasStore } from "@/lib/vagas-store";
 import { useAuth } from "@/lib/auth-store";
 import { useFilters } from "@/lib/filter-store";
@@ -85,34 +85,68 @@ export function Funnel({ data }: { data: { label: string; value: number }[] }) {
   );
 }
 
-/** Editable field — only writable when user can write (admin/editor) AND modo edição is on. */
+/**
+ * Editable field — uses LOCAL state while focused and only commits to the
+ * global store on blur / Enter. This avoids per-keystroke store writes that
+ * caused input flicker, cursor jumps and dropped characters (realtime echo
+ * race). Escape cancels and restores the previous value.
+ */
 export function EditableField({
   value, onChange, multiline = false, className = "", placeholder,
 }: { value: string; onChange?: (v: string) => void; multiline?: boolean; className?: string; placeholder?: string }) {
   const isEditor = useAuth((s) => s.isEditor);
   const modo = useFilters((s) => s.modoEdicao);
   const canEdit = Boolean(onChange) && isEditor && modo;
+
+  const [local, setLocal] = useState(value);
+  const editingRef = useRef(false);
+  useEffect(() => {
+    if (!editingRef.current) setLocal(value);
+  }, [value]);
+
   if (!canEdit) {
     return multiline
       ? <div className={`whitespace-pre-wrap text-sm leading-relaxed ${className}`}>{value || placeholder}</div>
       : <span className={className}>{value || placeholder}</span>;
   }
+
+  const commit = () => {
+    editingRef.current = false;
+    if (local !== value) onChange!(local);
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      setLocal(value);
+      editingRef.current = false;
+      (e.target as HTMLElement).blur();
+    } else if (e.key === "Enter" && !multiline) {
+      (e.target as HTMLElement).blur();
+    }
+  };
+  const onFocus = () => { editingRef.current = true; };
+
   if (multiline) {
     return (
       <textarea
-        value={value}
+        value={local}
         placeholder={placeholder}
-        onChange={(e) => onChange!(e.target.value)}
+        onFocus={onFocus}
+        onChange={(e) => setLocal(e.target.value)}
+        onBlur={commit}
+        onKeyDown={onKeyDown}
         className={`w-full resize-none rounded-md border border-dashed border-primary/40 bg-primary/[0.03] p-2 text-sm leading-relaxed outline-none transition focus:border-primary focus:bg-muted ${className}`}
-        rows={Math.max(3, value.split("\n").length)}
+        rows={Math.max(3, local.split("\n").length)}
       />
     );
   }
   return (
     <input
-      value={value}
+      value={local}
       placeholder={placeholder}
-      onChange={(e) => onChange!(e.target.value)}
+      onFocus={onFocus}
+      onChange={(e) => setLocal(e.target.value)}
+      onBlur={commit}
+      onKeyDown={onKeyDown}
       className={`w-full rounded-md border border-dashed border-primary/40 bg-primary/[0.03] px-2 py-1 text-sm outline-none transition focus:border-primary focus:bg-muted ${className}`}
     />
   );
