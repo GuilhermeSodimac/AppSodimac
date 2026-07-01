@@ -57,17 +57,20 @@ export const adminCreateUser = createServerFn({ method: "POST" })
     }
     const uid = created.user.id;
 
-    const admin = supabaseAdmin as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }> };
-    const { error: profErr } = await admin.rpc("admin_upsert_profile", {
-      _target: uid,
-      _email: data.email,
-      _nome: data.nome ?? "",
-      _cargo: data.cargo ?? "",
-      _responsavel_rh: data.responsavelRh ?? "",
-      _status: data.status ?? "ativo",
-      _role: data.role,
-    });
+    const { error: profErr } = await supabaseAdmin.from("profiles").upsert({
+      user_id: uid,
+      email: data.email,
+      nome: data.nome ?? "",
+      cargo: data.cargo ?? "",
+      responsavel_rh: data.responsavelRh ?? "",
+      status: data.status ?? "ativo",
+    }, { onConflict: "user_id" });
     if (profErr) throw new Error(profErr.message);
+
+    const { error: roleDeleteErr } = await supabaseAdmin.from("user_roles").delete().eq("user_id", uid);
+    if (roleDeleteErr) throw new Error(roleDeleteErr.message);
+    const { error: roleErr } = await supabaseAdmin.from("user_roles").insert({ user_id: uid, role: data.role });
+    if (roleErr) throw new Error(roleErr.message);
     return { ok: true, userId: uid };
   });
 
@@ -117,17 +120,20 @@ export const adminUpdateProfile = createServerFn({ method: "POST" })
     } as { user_metadata: { nome: string }; email_confirm: boolean });
     if (authErr) throw new Error(authErr.message);
 
-    const admin = supabaseAdmin as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }> };
-    const { error: profErr } = await admin.rpc("admin_upsert_profile", {
-      _target: data.user_id,
-      _email: data.email,
-      _nome: data.nome ?? "",
-      _cargo: data.cargo ?? "",
-      _responsavel_rh: data.responsavel_rh ?? "",
-      _status: data.status,
-      _role: data.role,
-    });
+    const { error: profErr } = await supabaseAdmin.from("profiles").upsert({
+      user_id: data.user_id,
+      email: data.email,
+      nome: data.nome ?? "",
+      cargo: data.cargo ?? "",
+      responsavel_rh: data.responsavel_rh ?? "",
+      status: data.status,
+    }, { onConflict: "user_id" });
     if (profErr) throw new Error(profErr.message);
+
+    const { error: roleDeleteErr } = await supabaseAdmin.from("user_roles").delete().eq("user_id", data.user_id);
+    if (roleDeleteErr) throw new Error(roleDeleteErr.message);
+    const { error: roleErr } = await supabaseAdmin.from("user_roles").insert({ user_id: data.user_id, role: data.role });
+    if (roleErr) throw new Error(roleErr.message);
     return { ok: true };
   });
 
@@ -154,8 +160,7 @@ export const adminSetUserStatus = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const admin = supabaseAdmin as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }> };
-    const { error } = await admin.rpc("admin_set_status", { _target: data.userId, _status: data.status });
+    const { error } = await supabaseAdmin.from("profiles").update({ status: data.status }).eq("user_id", data.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
