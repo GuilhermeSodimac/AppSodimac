@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { supabase } from "@/integrations/supabase/client";
-import type { Candidato } from "./vagas-data";
-import { VAGAS } from "./vagas-data";
+import type { Candidato, HistoricoEntry } from "./vagas-data";
+import { VAGAS, ensureCandidatoId, newCandidatoId } from "./vagas-data";
 
 export type Criticidade = "Crítica" | "Alta" | "Média" | "Baixa";
 export type Risco = "Crítico" | "Alto" | "Moderado" | "Baixo";
@@ -130,6 +130,10 @@ type State = {
   addVaga: (v: Vaga) => Promise<void>;
   removeVaga: (id: string) => Promise<void>;
   upsertVagaFromImport: (id: string, data: Partial<Vaga> & { candidatos: Candidato[] }) => Promise<void>;
+  addCandidato: (vagaId: string, c: Candidato) => Promise<void>;
+  updateCandidato: (vagaId: string, candId: string, patch: Partial<Candidato>, userEmail?: string) => Promise<void>;
+  removeCandidato: (vagaId: string, candId: string) => Promise<void>;
+  appendCandidatosToVaga: (vagaId: string, novos: Candidato[]) => Promise<void>;
   setTexto: (key: string, value: string) => Promise<void>;
   resetAll: () => Promise<void>;
 };
@@ -254,6 +258,52 @@ export const useVagasStore = create<State>((set, get) => ({
       id: merged.id, nome: merged.nome, area: merged.area, senioridade: merged.senioridade,
       cfg: merged.cfg, candidatos: merged.candidatos, overrides: merged.overrides ?? {}, ordem: merged.ordem ?? 0,
     });
+  },
+
+  addCandidato: async (vagaId, c) => {
+    const cur = get().vagas.find((v) => v.id === vagaId);
+    if (!cur) return;
+    const withId = ensureCandidatoId({ ...c, id: c.id ?? newCandidatoId() });
+    const candidatos = [...cur.candidatos, withId];
+    set((s) => ({ vagas: s.vagas.map((v) => (v.id === vagaId ? { ...v, candidatos } : v)) }));
+    await db.from("vagas").update({ candidatos }).eq("id", vagaId);
+  },
+
+  updateCandidato: async (vagaId, candId, patch, userEmail) => {
+    const cur = get().vagas.find((v) => v.id === vagaId);
+    if (!cur) return;
+    const candidatos = cur.candidatos.map((c) => {
+      if ((c.id ?? "") !== candId) return c;
+      const historico: HistoricoEntry[] = c.historico ? [...c.historico] : [];
+      const now = new Date().toISOString();
+      for (const [k, v] of Object.entries(patch)) {
+        if (k === "historico") continue;
+        const de = (c as unknown as Record<string, unknown>)[k];
+        if (de !== v) historico.push({ ts: now, user: userEmail ?? "—", campo: k, de: String(de ?? ""), para: String(v ?? "") });
+      }
+      const merged = { ...c, ...patch, historico: historico.slice(-50) };
+      // Manter status/statusOriginal em sincronia quando editar status
+      if (patch.status && !patch.statusOriginal) merged.statusOriginal = patch.status;
+      return merged;
+    });
+    set((s) => ({ vagas: s.vagas.map((v) => (v.id === vagaId ? { ...v, candidatos } : v)) }));
+    await db.from("vagas").update({ candidatos }).eq("id", vagaId);
+  },
+
+  removeCandidato: async (vagaId, candId) => {
+    const cur = get().vagas.find((v) => v.id === vagaId);
+    if (!cur) return;
+    const candidatos = cur.candidatos.filter((c) => (c.id ?? "") !== candId);
+    set((s) => ({ vagas: s.vagas.map((v) => (v.id === vagaId ? { ...v, candidatos } : v)) }));
+    await db.from("vagas").update({ candidatos }).eq("id", vagaId);
+  },
+
+  appendCandidatosToVaga: async (vagaId, novos) => {
+    const cur = get().vagas.find((v) => v.id === vagaId);
+    if (!cur) return;
+    const candidatos = [...cur.candidatos, ...novos.map((c) => ensureCandidatoId(c))];
+    set((s) => ({ vagas: s.vagas.map((v) => (v.id === vagaId ? { ...v, candidatos } : v)) }));
+    await db.from("vagas").update({ candidatos }).eq("id", vagaId);
   },
 
   setTexto: async (key, value) => {
