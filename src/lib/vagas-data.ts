@@ -1,14 +1,54 @@
 // Base de dados extraída da planilha fornecida pelo usuário.
 // Mantida como fonte única de verdade para o dashboard.
 
+export type HistoricoEntry = {
+  ts: string;
+  user: string;
+  campo: string;
+  de: string;
+  para: string;
+};
+
 export type Candidato = {
-  status: string; // status normalizado
+  // legado / dashboard
+  status: string;
   statusOriginal: string;
   motivo?: string;
   pretensao?: number;
+  // rich fields (opcionais)
+  id?: string;
+  nome?: string;
+  cargo_atual?: string;
+  empresa_atual?: string;
+  linkedin?: string;
+  telefone?: string;
+  email?: string;
+  cidade_uf?: string;
+  etapa?: string;
+  interesse?: string;
+  senioridade?: string;
+  fit_tecnico?: string;
+  fit_cultural?: string;
+  responsavel_rh?: string;
+  fonte?: string;
+  observacoes?: string;
+  proxima_acao?: string;
+  data_abordagem?: string;
+  data_ultimo_retorno?: string;
+  data_proxima_acao?: string;
+  extras?: Record<string, string>;
+  historico?: HistoricoEntry[];
 };
 
 const norm = (s: string) => s.trim().toLowerCase();
+
+export function newCandidatoId(): string {
+  return `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function ensureCandidatoId(c: Candidato): Candidato {
+  return c.id ? c : { ...c, id: newCandidatoId() };
+}
 
 function normalizarStatus(raw: string): string {
   const s = norm(raw);
