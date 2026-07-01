@@ -224,7 +224,7 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
         <RowsEditor rows={motivosDraft} setRows={setMotivosDraft} />
       </CardEditDialog>
 
-      <CardEditDialog open={openCenario} onOpenChange={setOpenCenario} title="Editar cenário atual">
+      <CardEditDialog open={openCenario} onOpenChange={setOpenCenario} title="Editar Cenário Atual">
         <textarea
           value={cfg.cenario}
           onChange={(e) => setCfg(vaga.id, { cenario: e.target.value })}
@@ -232,7 +232,7 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
         />
       </CardEditDialog>
 
-      <CardEditDialog open={openPontos} onOpenChange={setOpenPontos} title="Editar pontos de atenção">
+      <CardEditDialog open={openPontos} onOpenChange={setOpenPontos} title="Editar Pontos Críticos / Atenção">
         <p className="text-xs text-muted-foreground">Um por linha.</p>
         <textarea
           value={cfg.pontosAtencao}
