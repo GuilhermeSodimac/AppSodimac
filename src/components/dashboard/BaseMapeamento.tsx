@@ -31,10 +31,16 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
   const [busca, setBusca] = useState("");
   const [fStatus, setFStatus] = useState("");
   const [fResp, setFResp] = useState("");
-  const [fPretMin, setFPretMin] = useState("");
+  const [fPretMin, setFPretMin] = useState<number | undefined>(undefined);
+  const [fPretMax, setFPretMax] = useState<number | undefined>(undefined);
   const [sort, setSort] = useState<{ k: SortKey; dir: "asc" | "desc" }>({ k: "nome", dir: "asc" });
   const [page, setPage] = useState(0);
   const pageSize = 25;
+  const hasFilter = !!(busca || fStatus || fResp || fPretMin != null || fPretMax != null);
+  function limparFiltros() {
+    setBusca(""); setFStatus(""); setFResp("");
+    setFPretMin(undefined); setFPretMax(undefined); setPage(0);
+  }
 
   const [dlgOpen, setDlgOpen] = useState<null | { mode: "add" | "edit"; c?: Candidato }>(null);
   const [obsOpen, setObsOpen] = useState<null | Candidato>(null);
@@ -53,7 +59,7 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
 
   const filtrados = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    const min = fPretMin ? Number(fPretMin) : 0;
+    const hasPret = fPretMin != null || fPretMax != null;
     let arr = vaga.candidatos.filter((c) => {
       if (q) {
         const hay = [c.nome, c.telefone, c.linkedin, c.observacoes, c.email].join(" ").toLowerCase();
@@ -61,7 +67,11 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
       }
       if (fStatus && c.status !== fStatus) return false;
       if (fResp && c.responsavel_rh !== fResp) return false;
-      if (min && (!c.pretensao || c.pretensao < min)) return false;
+      if (hasPret) {
+        if (c.pretensao == null || !Number.isFinite(c.pretensao)) return false;
+        if (fPretMin != null && c.pretensao < fPretMin) return false;
+        if (fPretMax != null && c.pretensao > fPretMax) return false;
+      }
       return true;
     });
     arr = [...arr].sort((a, b) => {
@@ -71,7 +81,7 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
       return sort.dir === "asc" ? String(va).localeCompare(String(vb), "pt-BR") : String(vb).localeCompare(String(va), "pt-BR");
     });
     return arr;
-  }, [vaga.candidatos, busca, fStatus, fResp, fPretMin, sort]);
+  }, [vaga.candidatos, busca, fStatus, fResp, fPretMin, fPretMax, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtrados.length / pageSize));
   const pageData = filtrados.slice(page * pageSize, page * pageSize + pageSize);
@@ -153,14 +163,34 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
       </div>
 
       {/* Filters — sem Etapa e Interesse */}
-      <div className="card-elev p-3 grid grid-cols-2 md:grid-cols-5 gap-2">
-        <div className="relative col-span-2">
-          <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-8" placeholder="Buscar por nome, WhatsApp, LinkedIn ou observações…" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(0); }} />
+      <div className="card-elev p-3 space-y-2">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
+          <div className="relative col-span-2">
+            <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input className="pl-8" placeholder="Buscar por nome, WhatsApp, LinkedIn ou observações…" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(0); }} />
+          </div>
+          <FilterSel value={fStatus} onChange={(v) => { setFStatus(v); setPage(0); }} placeholder="Status" options={statusOptions} />
+          <FilterSel value={fResp} onChange={(v) => { setFResp(v); setPage(0); }} placeholder="Responsável" options={responsaveis} />
+          <CurrencyInput placeholder="De: R$" value={fPretMin} onChange={(v) => { setFPretMin(v); setPage(0); }} />
+          <CurrencyInput placeholder="Até: R$" value={fPretMax} onChange={(v) => { setFPretMax(v); setPage(0); }} />
         </div>
-        <FilterSel value={fStatus} onChange={(v) => { setFStatus(v); setPage(0); }} placeholder="Status" options={statusOptions} />
-        <FilterSel value={fResp} onChange={(v) => { setFResp(v); setPage(0); }} placeholder="Responsável" options={responsaveis} />
-        <Input placeholder="Pretensão mín. (R$)" type="number" value={fPretMin} onChange={(e) => { setFPretMin(e.target.value); setPage(0); }} />
+        {hasFilter && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="text-xs text-muted-foreground">
+              {(fPretMin != null || fPretMax != null) && (
+                <span>
+                  Filtro aplicado: pretensão{" "}
+                  {fPretMin != null && fPretMax != null
+                    ? <>entre <strong>{brl(fPretMin)}</strong> e <strong>{brl(fPretMax)}</strong></>
+                    : fPretMin != null
+                      ? <>a partir de <strong>{brl(fPretMin)}</strong></>
+                      : <>até <strong>{brl(fPretMax!)}</strong></>}
+                </span>
+              )}
+            </div>
+            <Button variant="ghost" size="sm" onClick={limparFiltros}>Limpar filtros</Button>
+          </div>
+        )}
       </div>
 
       {/* Table */}
@@ -509,3 +539,50 @@ function ObsEditor({ initial, onSave, onCancel }: { initial: string; onSave: (v:
     </>
   );
 }
+
+/* ---------------- Currency (BRL) helpers ---------------- */
+function brl(n: number) {
+  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+}
+/** Interpreta "15000", "R$ 15.000", "15.000,00", "15k", "15 mil",
+ *  "a partir de 15.000", "entre 15.000 e 18.000" (usa o 1º número). */
+function parseBRL(raw: string): number | undefined {
+  if (!raw) return undefined;
+  const s = String(raw).toLowerCase().replace(/\s+/g, " ").trim();
+  if (!s || s === "—" || /^n[ãa]o informad/.test(s)) return undefined;
+  // "15k" ou "15 mil" → 15000
+  const mK = s.match(/(\d+(?:[.,]\d+)?)\s*(k|mil)\b/);
+  if (mK) {
+    const v = parseFloat(mK[1].replace(".", "").replace(",", "."));
+    if (Number.isFinite(v)) return Math.round(v * 1000);
+  }
+  // pega o primeiro número com separadores pt-BR ou puro
+  const m = s.match(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?|\d+/);
+  if (!m) return undefined;
+  const num = m[0].replace(/\./g, "").replace(",", ".");
+  const v = parseFloat(num);
+  return Number.isFinite(v) ? Math.round(v) : undefined;
+}
+function CurrencyInput({
+  value, onChange, placeholder,
+}: { value: number | undefined; onChange: (v: number | undefined) => void; placeholder?: string }) {
+  const [txt, setTxt] = useState<string>(value != null ? brl(value) : "");
+  useEffect(() => {
+    setTxt(value != null ? brl(value) : "");
+  }, [value]);
+  return (
+    <Input
+      inputMode="numeric"
+      placeholder={placeholder}
+      value={txt}
+      onChange={(e) => {
+        const digits = e.target.value.replace(/\D/g, "");
+        if (!digits) { setTxt(""); onChange(undefined); return; }
+        const n = parseInt(digits, 10);
+        setTxt(brl(n));
+        onChange(n);
+      }}
+    />
+  );
+}
+
