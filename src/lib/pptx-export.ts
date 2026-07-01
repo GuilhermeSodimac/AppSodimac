@@ -25,7 +25,7 @@ export function exportPptx(vagas: Vaga[], textos: Record<string, string>) {
   const tot = vagas.reduce((s, v) => s + v.candidatos.length, 0);
   const at = vagas.reduce((s, v) => s + ativos(v.candidatos), 0);
   const des = vagas.reduce((s, v) => s + descartados(v.candidatos), 0);
-  const sr = vagas.reduce((s, v) => s + v.candidatos.filter((c) => c.status === "Sem retorno").length, 0);
+  const sr = vagas.reduce((s, v) => s + semRetorno(v.candidatos), 0);
 
   const cs = p.addSlide();
   cs.background = { color: "FFFFFF" };
