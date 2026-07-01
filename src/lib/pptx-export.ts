@@ -54,7 +54,7 @@ export function exportPptx(vagas: Vaga[], textos: Record<string, string>) {
     tCell(v.cfg.solicitante),
     tCell(String(v.candidatos.length)),
     tCell(String(ativos(v.candidatos))),
-    tCell(String(v.candidatos.filter((c) => c.status === "Sem retorno").length)),
+    tCell(String(semRetorno(v.candidatos))),
     tCell(v.cfg.criticidade),
     tCell(v.cfg.risco),
   ]);
