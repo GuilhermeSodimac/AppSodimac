@@ -55,7 +55,14 @@ const SYNONYMS: Record<string, keyof Candidato | "__vaga" | "__area" | "__senior
   "data abordagem": "data_abordagem", "data da abordagem": "data_abordagem",
   "data ultimo retorno": "data_ultimo_retorno", "data do último retorno": "data_ultimo_retorno",
   "data proxima acao": "data_proxima_acao", "data próxima ação": "data_proxima_acao",
-  "motivo": "motivo", "motivo de descarte": "motivo", "motivo descarte": "motivo",
+  // Motivo de descarte — sinônimos expandidos
+  "motivo": "motivo",
+  "motivo do descarte": "motivo", "motivo descarte": "motivo", "motivo de descarte": "motivo",
+  "justificativa de descarte": "motivo", "justificativa do descarte": "motivo",
+  "razao do descarte": "motivo", "razão do descarte": "motivo",
+  "observacao de descarte": "motivo", "observação de descarte": "motivo",
+  "motivo reprovacao": "motivo", "motivo reprovação": "motivo",
+  "motivo da reprovacao": "motivo", "motivo da reprovação": "motivo",
 };
 
 function normHeader(h: string) {
@@ -192,10 +199,11 @@ export async function parseXlsxForVaga(file: File): Promise<{ candidatos: Candid
   return { candidatos, totalLinhas: rows.length, extraColumns: Array.from(extraCols) };
 }
 
-/** Nova ordem de colunas do template: Nome / WhatsApp / Link do Currículo/LinkedIn primeiro. */
+/** Nova ordem de colunas do template: Nome / WhatsApp / Link do Currículo/LinkedIn primeiro,
+ * Motivo do Descarte logo após Status. */
 const TEMPLATE_HEADERS = [
   "Nome", "WhatsApp", "Link do Currículo/LinkedIn",
-  "Vaga", "Status", "Pretensão", "Observações",
+  "Vaga", "Status", "Motivo do Descarte", "Pretensão", "Observações",
   "Responsável RH", "Área", "Solicitante/Comprador",
   "Criticidade", "Risco", "Próximo Passo", "Data de Atualização",
 ];
@@ -205,13 +213,13 @@ export function downloadTemplate() {
     TEMPLATE_HEADERS,
     [
       "João Exemplo", "(11) 99999-9999", "https://linkedin.com/in/joao",
-      "GG Financeiro", "Entrevista RH", 22000, "Disponibilidade em 30 dias",
+      "GG Financeiro", "Entrevista RH", "", 22000, "Disponibilidade em 30 dias",
       "Ana", "Financeiro", "Diretoria Financeira",
       "Crítica", "Alto", "Agendar entrevista com gestor", "2026-06-25",
     ],
     [
       "Maria Exemplo", "(41) 98888-8888", "https://linkedin.com/in/maria",
-      "Analista R&S Sr", "Sem retorno", "", "Sem retorno após 3 tentativas",
+      "Analista R&S Sr", "Sem interesse", "Pretensão salarial acima da faixa", "", "Sem retorno após 3 tentativas",
       "Bruno", "RH", "Gerência de RH",
       "Alta", "Moderado", "Reforçar hunting", "2026-06-20",
     ],
@@ -230,6 +238,7 @@ function candidatoToRow(v: Vaga, c: Candidato, extraCols: string[]): (string | n
     c.linkedin ?? "",
     v.nome,
     c.statusOriginal || c.status || "",
+    c.motivo ?? "",
     c.pretensao ?? "",
     c.observacoes ?? "",
     c.responsavel_rh ?? v.cfg?.responsavel ?? "",
