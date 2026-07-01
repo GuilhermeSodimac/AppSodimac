@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   FUNIL_ORDEM, contarPorStatus, contarPorMotivo,
-  estatPretensao, ativos, descartados, formatBRL,
+  estatPretensao, ativos, descartados, formatBRL, formatBRLCompact,
 } from "@/lib/vagas-data";
 import { useVagasStore, type Vaga, type Criticidade, type Risco, type ChartRow } from "@/lib/vagas-store";
 import { Kpi, Funnel, BarChart, EditableField, Section } from "./primitives";
@@ -32,7 +32,7 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
     andamento: kpiOv.andamento ?? String(at),
     descartados: kpiOv.descartados ?? String(desc),
     semRetorno: kpiOv.semRetorno ?? String(stByStatus.find(s => s.status === "Sem retorno")?.total ?? 0),
-    pretensaoMediana: kpiOv.pretensaoMediana ?? (pret ? formatBRL(pret.mediana) : "—"),
+    pretensaoMediana: kpiOv.pretensaoMediana ?? (pret ? formatBRLCompact(pret.mediana) : "—"),
     conversao: kpiOv.conversao ?? (total ? `${((at / total) * 100).toFixed(1)}%` : "—"),
   };
 

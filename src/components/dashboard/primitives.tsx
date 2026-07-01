@@ -15,9 +15,9 @@ export function Kpi({
     navy: "navy-grad",
   }[tone];
   return (
-    <div className={`card-elev p-5 ${toneClass}`}>
+    <div className={`card-elev p-5 ${toneClass} min-w-0`}>
       <div className="text-xs uppercase tracking-wider opacity-70">{label}</div>
-      <div className="mt-2 text-3xl font-semibold leading-none">{value}</div>
+      <div className="mt-2 text-2xl md:text-3xl font-semibold leading-none break-words">{value}</div>
       {hint && <div className="mt-2 text-xs opacity-70">{hint}</div>}
     </div>
   );
