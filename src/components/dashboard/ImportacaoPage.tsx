@@ -39,7 +39,17 @@ export function ImportacaoPage({ vagasFiltradas }: { vagasFiltradas: Vaga[] }) {
 
   async function confirmImport() {
     if (!preview) return;
-    for (const v of preview.vagas) await upsert(v.id, v as unknown as Parameters<typeof upsert>[1]);
+    const myName = meProfile?.nome || meProfile?.email || email || "";
+    for (const v of preview.vagas) {
+      const payload = v as unknown as Parameters<typeof upsert>[1] & { responsavelUserId?: string | null; cfg?: { responsavel?: string } };
+      if (isRecruiter && userId) {
+        // Regra de segurança: recrutador sempre importa como próprio responsável.
+        payload.responsavelUserId = userId;
+        payload.cfg = { ...(payload.cfg ?? {}), responsavel: myName };
+        payload.candidatos = (payload.candidatos ?? []).map((c) => ({ ...c, responsavel_rh: myName }));
+      }
+      await upsert(v.id, payload);
+    }
     setMsg({ type: "ok", text: `Planilha importada com sucesso — ${preview.vagas.length} vaga(s).` });
     setPreview(null);
     setTimeout(() => setMsg(null), 4000);
@@ -62,11 +72,16 @@ export function ImportacaoPage({ vagasFiltradas }: { vagasFiltradas: Vaga[] }) {
           <div className="flex items-center gap-2"><Upload className="h-5 w-5 text-primary" /><h3 className="font-semibold">Importar planilha</h3></div>
           <p className="text-sm text-muted-foreground">Carregue um arquivo .xlsx no modelo padrão. Vagas com mesmo identificador serão atualizadas; novas serão criadas.</p>
           <div className="flex gap-2">
-            <Button onClick={() => fileRef.current?.click()} disabled={!isEditor || !modo}><Upload className="h-4 w-4 mr-2" /> Carregar .xlsx</Button>
+            <Button onClick={() => fileRef.current?.click()} disabled={!isWriter || !modo}><Upload className="h-4 w-4 mr-2" /> Carregar .xlsx</Button>
             <Button variant="outline" onClick={() => downloadTemplate()}><FileSpreadsheet className="h-4 w-4 mr-2" /> Baixar modelo</Button>
           </div>
-          {!isEditor && <p className="text-xs text-muted-foreground">Apenas editores e administradores podem importar.</p>}
-          {isEditor && !modo && <p className="text-xs text-muted-foreground">Ative o <strong>Modo Edição</strong> no topo para importar.</p>}
+          {!isWriter && <p className="text-xs text-muted-foreground">Apenas usuários com permissão de escrita podem importar.</p>}
+          {isWriter && !modo && <p className="text-xs text-muted-foreground">Ative o <strong>Modo Edição</strong> no topo para importar.</p>}
+          {isRecruiter && (
+            <p className="text-xs text-info bg-info/10 rounded-md px-3 py-2">
+              Você pode importar vagas e candidatos. Os dados importados serão vinculados automaticamente ao seu usuário como Responsável RH.
+            </p>
+          )}
         </div>
 
         <div className="card-elev p-6 space-y-3">
