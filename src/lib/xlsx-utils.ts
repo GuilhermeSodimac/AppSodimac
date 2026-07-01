@@ -3,22 +3,40 @@ import type { Candidato } from "./vagas-data";
 import { newCandidatoId } from "./vagas-data";
 import type { Vaga } from "./vagas-store";
 import { slugify } from "./vagas-store";
-// (candidato-schema is used elsewhere; nothing needed here)
 
 /** sinônimos → chave interna do Candidato */
-const SYNONYMS: Record<string, keyof Candidato | "__vaga" | "__area" | "__senioridade_vaga"> = {
+const SYNONYMS: Record<string, keyof Candidato | "__vaga" | "__area" | "__senioridade_vaga" | "__criticidade" | "__risco" | "__solicitante" | "__proximo_passo" | "__data_atualizacao"> = {
   "vaga": "__vaga", "posicao": "__vaga", "posição": "__vaga", "cargo da vaga": "__vaga",
   "area": "__area", "área": "__area", "departamento": "__area",
   "senioridade da vaga": "__senioridade_vaga",
+  "criticidade": "__criticidade",
+  "risco": "__risco",
+  "solicitante": "__solicitante", "solicitante/comprador": "__solicitante", "comprador": "__solicitante",
+  "próximo passo": "__proximo_passo", "proximo passo": "__proximo_passo",
+  "data de atualização": "__data_atualizacao", "data de atualizacao": "__data_atualizacao", "data atualização": "__data_atualizacao",
   "nome": "nome", "candidato": "nome", "nome do candidato": "nome", "nome candidato": "nome",
   "cargo": "cargo_atual", "cargo atual": "cargo_atual",
   "empresa": "empresa_atual", "empresa atual": "empresa_atual", "companhia": "empresa_atual",
-  "linkedin": "linkedin", "url linkedin": "linkedin",
-  "telefone": "telefone", "celular": "telefone", "whatsapp": "telefone", "fone": "telefone",
+  // LinkedIn / Currículo
+  "linkedin": "linkedin", "url linkedin": "linkedin", "link linkedin": "linkedin",
+  "perfil linkedin": "linkedin", "curriculo": "linkedin", "currículo": "linkedin",
+  "link do curriculo": "linkedin", "link do currículo": "linkedin",
+  "link curriculo": "linkedin", "link currículo": "linkedin",
+  "link do curriculo/linkedin": "linkedin", "link do currículo/linkedin": "linkedin",
+  "link do perfil": "linkedin", "url": "linkedin",
+  // WhatsApp / telefone
+  "whatsapp": "telefone", "wpp": "telefone", "zap": "telefone",
+  "telefone": "telefone", "celular": "telefone", "fone": "telefone",
+  "contato": "telefone", "numero": "telefone", "número": "telefone",
+  "numero de contato": "telefone", "número de contato": "telefone",
   "email": "email", "e-mail": "email",
   "cidade": "cidade_uf", "cidade/uf": "cidade_uf", "cidade uf": "cidade_uf", "localidade": "cidade_uf",
+  // Pretensão
   "pretensao": "pretensao", "pretensão": "pretensao", "pretensao salarial": "pretensao",
   "pretensão salarial": "pretensao", "salario": "pretensao", "salário": "pretensao",
+  "salario desejado": "pretensao", "salário desejado": "pretensao",
+  "remuneracao desejada": "pretensao", "remuneração desejada": "pretensao",
+  "expectativa salarial": "pretensao",
   "status": "status", "status candidato": "status", "status do candidato": "status",
   "etapa": "etapa", "etapa do processo": "etapa", "fase": "etapa",
   "interesse": "interesse",
@@ -28,16 +46,17 @@ const SYNONYMS: Record<string, keyof Candidato | "__vaga" | "__area" | "__senior
   "responsavel rh": "responsavel_rh", "responsável rh": "responsavel_rh", "responsavel": "responsavel_rh",
   "responsável": "responsavel_rh", "recrutador": "responsavel_rh",
   "fonte": "fonte", "fonte de mapeamento": "fonte", "origem": "fonte",
+  // Observações
   "observacoes": "observacoes", "observações": "observacoes", "observacao": "observacoes",
-  "obs": "observacoes", "notas": "observacoes", "comentarios": "observacoes",
+  "observação": "observacoes", "obs": "observacoes", "notas": "observacoes",
+  "comentarios": "observacoes", "comentários": "observacoes", "anotacoes": "observacoes",
+  "anotações": "observacoes", "consideracoes": "observacoes", "considerações": "observacoes",
   "proxima acao": "proxima_acao", "próxima ação": "proxima_acao", "proximos passos": "proxima_acao",
   "data abordagem": "data_abordagem", "data da abordagem": "data_abordagem",
   "data ultimo retorno": "data_ultimo_retorno", "data do último retorno": "data_ultimo_retorno",
   "data proxima acao": "data_proxima_acao", "data próxima ação": "data_proxima_acao",
   "motivo": "motivo", "motivo de descarte": "motivo", "motivo descarte": "motivo",
 };
-
-
 
 function normHeader(h: string) {
   return h.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -82,38 +101,43 @@ function parseNumber(v: unknown): number | undefined {
 }
 
 type RawRow = Record<string, unknown>;
+type VagaMeta = { area?: string; senioridade?: string; criticidade?: string; risco?: string; solicitante?: string; proximoPasso?: string; dataAtualizacao?: string };
 
-function rowToCandidato(row: RawRow): { cand: Candidato; vaga?: string; area?: string; senioridadeVaga?: string } {
+function rowToCandidato(row: RawRow): { cand: Candidato; vaga?: string; meta: VagaMeta } {
   const cand: Candidato = { id: newCandidatoId(), status: "Mapeado", statusOriginal: "Mapeado" };
   const extras: Record<string, string> = {};
+  const meta: VagaMeta = {};
   let vaga: string | undefined;
-  let area: string | undefined;
-  let senioridadeVaga: string | undefined;
 
   for (const [header, value] of Object.entries(row)) {
     if (value === "" || value == null) continue;
     const key = SYNONYMS[normHeader(header)];
-    if (!key) {
-      extras[header] = String(value);
-      continue;
-    }
-    if (key === "__vaga") vaga = String(value).trim();
-    else if (key === "__area") area = String(value).trim();
-    else if (key === "__senioridade_vaga") senioridadeVaga = String(value).trim();
-    else if (key === "pretensao") cand.pretensao = parseNumber(value);
-    else if (key === "status") {
-      const raw = String(value).trim();
-      cand.statusOriginal = raw;
-      cand.status = normalizarStatus(raw);
-    } else {
-      (cand as unknown as Record<string, string>)[key as string] = String(value).trim();
+    if (!key) { extras[header] = String(value); continue; }
+    const sval = String(value).trim();
+    switch (key) {
+      case "__vaga": vaga = sval; break;
+      case "__area": meta.area = sval; break;
+      case "__senioridade_vaga": meta.senioridade = sval; break;
+      case "__criticidade": meta.criticidade = sval; break;
+      case "__risco": meta.risco = sval; break;
+      case "__solicitante": meta.solicitante = sval; break;
+      case "__proximo_passo": meta.proximoPasso = sval; break;
+      case "__data_atualizacao": meta.dataAtualizacao = sval; break;
+      case "pretensao": cand.pretensao = parseNumber(value); break;
+      case "status": {
+        cand.statusOriginal = sval;
+        cand.status = normalizarStatus(sval);
+        break;
+      }
+      default:
+        (cand as unknown as Record<string, string>)[key as string] = sval;
     }
   }
   if (Object.keys(extras).length) cand.extras = extras;
-  return { cand, vaga, area, senioridadeVaga };
+  return { cand, vaga, meta };
 }
 
-export type ParsedVaga = { id: string; nome: string; area: string; senioridade: string; candidatos: Candidato[] };
+export type ParsedVaga = { id: string; nome: string; area: string; senioridade: string; meta: VagaMeta; candidatos: Candidato[] };
 export type ImportResult = { vagas: ParsedVaga[]; totalLinhas: number; extraColumns: string[] };
 
 export async function parseXlsxFile(file: File): Promise<ImportResult> {
@@ -134,8 +158,9 @@ export async function parseXlsxFile(file: File): Promise<ImportResult> {
       grupos.set(id, {
         id,
         nome: nomeVaga,
-        area: parsed.area || "—",
-        senioridade: parsed.senioridadeVaga || "—",
+        area: parsed.meta.area || "—",
+        senioridade: parsed.meta.senioridade || "—",
+        meta: parsed.meta,
         candidatos: [],
       });
     }
@@ -167,26 +192,29 @@ export async function parseXlsxForVaga(file: File): Promise<{ candidatos: Candid
   return { candidatos, totalLinhas: rows.length, extraColumns: Array.from(extraCols) };
 }
 
+/** Nova ordem de colunas do template: Nome / WhatsApp / Link do Currículo/LinkedIn primeiro. */
 const TEMPLATE_HEADERS = [
-  "Vaga", "Área", "Senioridade",
-  "Nome", "Cargo atual", "Empresa atual", "Cidade/UF",
-  "Status", "Etapa", "Interesse", "Pretensão",
-  "Motivo", "Responsável RH", "Próxima ação",
-  "Data abordagem", "Data último retorno",
-  "E-mail", "Telefone", "LinkedIn", "Fonte",
-  "Senioridade candidato", "Fit técnico", "Fit cultural", "Observações",
+  "Nome", "WhatsApp", "Link do Currículo/LinkedIn",
+  "Vaga", "Status", "Pretensão", "Observações",
+  "Responsável RH", "Área", "Solicitante/Comprador",
+  "Criticidade", "Risco", "Próximo Passo", "Data de Atualização",
 ];
 
 export function downloadTemplate() {
   const data = [
     TEMPLATE_HEADERS,
-    ["GG Financeiro", "Financeiro", "Gerência Geral", "João Exemplo", "Diretor Financeiro", "Empresa X", "São Paulo/SP",
-      "Entrevista RH", "Entrevista RH", "Sim", 22000, "", "Ana", "Agendar entrevista com gestor",
-      "2026-06-20", "2026-06-25", "joao@example.com", "(11) 99999-9999", "linkedin.com/in/joao", "LinkedIn",
-      "Sênior", "Alto", "Alto", "Disponibilidade em 30 dias"],
-    ["Analista R&S Sr", "RH", "Sênior", "Maria Exemplo", "Analista R&S", "Empresa Y", "Curitiba/PR",
-      "Sem retorno", "Abordagem", "Sem retorno", "", "", "Bruno", "",
-      "2026-06-18", "", "", "", "linkedin.com/in/maria", "Referência", "Pleno", "", "", ""],
+    [
+      "João Exemplo", "(11) 99999-9999", "https://linkedin.com/in/joao",
+      "GG Financeiro", "Entrevista RH", 22000, "Disponibilidade em 30 dias",
+      "Ana", "Financeiro", "Diretoria Financeira",
+      "Crítica", "Alto", "Agendar entrevista com gestor", "2026-06-25",
+    ],
+    [
+      "Maria Exemplo", "(41) 98888-8888", "https://linkedin.com/in/maria",
+      "Analista R&S Sr", "Sem retorno", "", "Sem retorno após 3 tentativas",
+      "Bruno", "RH", "Gerência de RH",
+      "Alta", "Moderado", "Reforçar hunting", "2026-06-20",
+    ],
   ];
   const ws = XLSX.utils.aoa_to_sheet(data);
   ws["!cols"] = TEMPLATE_HEADERS.map(() => ({ wch: 22 }));
@@ -197,13 +225,20 @@ export function downloadTemplate() {
 
 function candidatoToRow(v: Vaga, c: Candidato, extraCols: string[]): (string | number)[] {
   const base = [
-    v.nome, v.area, v.senioridade,
-    c.nome ?? "", c.cargo_atual ?? "", c.empresa_atual ?? "", c.cidade_uf ?? "",
-    c.statusOriginal || c.status || "", c.etapa ?? "", c.interesse ?? "", c.pretensao ?? "",
-    c.motivo ?? "", c.responsavel_rh ?? "", c.proxima_acao ?? "",
-    c.data_abordagem ?? "", c.data_ultimo_retorno ?? "",
-    c.email ?? "", c.telefone ?? "", c.linkedin ?? "", c.fonte ?? "",
-    c.senioridade ?? "", c.fit_tecnico ?? "", c.fit_cultural ?? "", c.observacoes ?? "",
+    c.nome ?? "",
+    c.telefone ?? "",
+    c.linkedin ?? "",
+    v.nome,
+    c.statusOriginal || c.status || "",
+    c.pretensao ?? "",
+    c.observacoes ?? "",
+    c.responsavel_rh ?? v.cfg?.responsavel ?? "",
+    v.area,
+    v.cfg?.solicitante ?? "",
+    v.cfg?.criticidade ?? "",
+    v.cfg?.risco ?? "",
+    v.cfg?.proximoPasso ?? "",
+    c.data_ultimo_retorno ?? c.data_abordagem ?? "",
   ];
   for (const k of extraCols) base.push((c.extras?.[k] ?? "") as string);
   return base;
@@ -231,4 +266,3 @@ export function exportVagaBase(vaga: Vaga, candidatos: Candidato[]) {
   const safe = vaga.nome.replace(/[^\w\-]+/g, "_").slice(0, 40);
   XLSX.writeFile(wb, `mapeamento-${safe}.xlsx`);
 }
-
