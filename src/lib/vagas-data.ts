@@ -366,15 +366,38 @@ export function contarPorStatus(cs: Candidato[]) {
     .sort((a, b) => b.total - a.total);
 }
 
+// Status em que a AUSÊNCIA de motivo caracteriza "Não informou motivo"
+// (decisão / interesse do próprio candidato).
+const STATUS_NAO_INFORMOU = new Set<string>(["Sem interesse", "Declinou"]);
+
+function isMotivoVazio(mv: string | undefined | null): boolean {
+  const s = (mv ?? "").trim().toLowerCase();
+  return !s || s === "—" || s === "-" || s === "não informado" || s === "não informou motivo";
+}
+
+/** Regra: "Não informou motivo" só conta candidatos com status Sem interesse/Declinou
+ *  cujo motivo está vazio, "—" ou explicitamente "Não informou motivo".
+ *  Candidatos em etapas ativas (Entrevista RH, Sem retorno, etc.) sem motivo NÃO são contados. */
 export function contarPorMotivo(cs: Candidato[]) {
   const m = new Map<string, number>();
   for (const c of cs) {
-    const k = c.motivo?.trim() || "Não informado";
+    if (isMotivoVazio(c.motivo)) {
+      if (STATUS_NAO_INFORMOU.has(c.status)) {
+        m.set("Não informou motivo", (m.get("Não informou motivo") ?? 0) + 1);
+      }
+      continue;
+    }
+    const k = c.motivo!.trim();
     m.set(k, (m.get(k) ?? 0) + 1);
   }
   return Array.from(m.entries())
     .map(([motivo, total]) => ({ motivo, total }))
     .sort((a, b) => b.total - a.total);
+}
+
+/** Conta candidatos que se enquadram estritamente em "Não informou motivo". */
+export function contarNaoInformouMotivo(cs: Candidato[]): number {
+  return cs.filter((c) => STATUS_NAO_INFORMOU.has(c.status) && isMotivoVazio(c.motivo)).length;
 }
 
 export function estatPretensao(cs: Candidato[]) {

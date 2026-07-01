@@ -8,7 +8,7 @@ import { useProfiles } from "@/lib/profiles-store";
 import { Consolidado } from "@/components/dashboard/Consolidado";
 import { VagaDetail } from "@/components/dashboard/VagaDetail";
 import { PlanoAcao } from "@/components/dashboard/PlanoAcao";
-import { VagasTable } from "@/components/dashboard/VagasTable";
+
 import { AdminUsers } from "@/components/dashboard/AdminUsers";
 import { Configuracoes } from "@/components/dashboard/Configuracoes";
 import { ImportacaoPage } from "@/components/dashboard/ImportacaoPage";
@@ -38,10 +38,12 @@ function Page() {
   const loadProfiles = useProfiles((s) => s.load);
   const profilesLoaded = useProfiles((s) => s.loaded);
 
-  const [view, setView] = useState<ViewKey>({ kind: "exec" });
+  const [view, setView] = useState<ViewKey>({ kind: "vagas" });
   const [openNova, setOpenNova] = useState(false);
 
   useEffect(() => { init(); }, [init]);
+  // Redireciona a rota antiga "exec" (Painel de Gestão de Vagas) para a tela unificada.
+  useEffect(() => { if (view.kind === "exec") setView({ kind: "vagas" }); }, [view]);
   useEffect(() => {
     if (!ready) return;
     if (!userId) { navigate({ to: "/auth" }); return; }
@@ -77,17 +79,11 @@ function Page() {
       <div className="flex-1 min-w-0 flex flex-col">
         <GlobalFilters />
         <main className="flex-1 px-4 md:px-8 py-6 md:py-8">
-          {view.kind === "exec" && (
+          {(view.kind === "exec" || view.kind === "vagas") && (
             <Consolidado
               vagas={vagasFiltradas}
               onOpenVaga={(id) => setView({ kind: "vaga", id })}
               onGoToImportacao={() => setView({ kind: "importacao" })}
-            />
-          )}
-          {view.kind === "vagas" && (
-            <VagasTable
-              vagas={vagasFiltradas}
-              onOpen={(id) => setView({ kind: "vaga", id })}
             />
           )}
           {view.kind === "plano" && <PlanoAcao vagas={vagasFiltradas} />}
