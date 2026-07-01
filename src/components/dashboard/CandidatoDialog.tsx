@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import type { Candidato } from "@/lib/vagas-data";
 import { newCandidatoId } from "@/lib/vagas-data";
 import { STATUS_OPTIONS, ETAPA_OPTIONS, INTERESSE_OPTIONS, MOTIVO_DESCARTE_OPTIONS, detectDuplicates } from "@/lib/candidato-schema";
+import { ChevronDown, ChevronRight, ExternalLink, MessageCircle } from "lucide-react";
 
 type Mode = "add" | "edit";
 
@@ -23,8 +24,9 @@ export function CandidatoDialog({
 }) {
   const [f, setF] = useState<Candidato>(() => makeDefault(initial));
   const [showDup, setShowDup] = useState<Candidato[] | null>(null);
+  const [advOpen, setAdvOpen] = useState(false);
 
-  useEffect(() => { if (open) { setF(makeDefault(initial)); setShowDup(null); } }, [open, initial]);
+  useEffect(() => { if (open) { setF(makeDefault(initial)); setShowDup(null); setAdvOpen(false); } }, [open, initial]);
 
   function trySave() {
     if (mode === "add") {
@@ -34,6 +36,9 @@ export function CandidatoDialog({
     onSave({ ...f, statusOriginal: f.statusOriginal || f.status });
     onClose();
   }
+
+  const wa = f.telefone ? `https://wa.me/${(f.telefone.replace(/\D/g, "").length <= 11 ? "55" : "") + f.telefone.replace(/\D/g, "")}` : "";
+  const linkedinUrl = f.linkedin ? (/^https?:\/\//i.test(f.linkedin) ? f.linkedin : `https://${f.linkedin}`) : "";
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -55,36 +60,62 @@ export function CandidatoDialog({
           </div>
         )}
 
+        {/* Principais */}
+        <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Informações principais</div>
         <div className="grid md:grid-cols-2 gap-3">
-          <Field label="Nome do candidato"><Input value={f.nome ?? ""} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Field>
-          <Field label="Cargo atual"><Input value={f.cargo_atual ?? ""} onChange={(e) => setF({ ...f, cargo_atual: e.target.value })} /></Field>
-          <Field label="Empresa atual"><Input value={f.empresa_atual ?? ""} onChange={(e) => setF({ ...f, empresa_atual: e.target.value })} /></Field>
-          <Field label="Cidade/UF"><Input value={f.cidade_uf ?? ""} onChange={(e) => setF({ ...f, cidade_uf: e.target.value })} /></Field>
-          <Field label="E-mail"><Input value={f.email ?? ""} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-          <Field label="Telefone"><Input value={f.telefone ?? ""} onChange={(e) => setF({ ...f, telefone: e.target.value })} /></Field>
-          <Field label="LinkedIn"><Input value={f.linkedin ?? ""} onChange={(e) => setF({ ...f, linkedin: e.target.value })} /></Field>
-          <Field label="Fonte"><Input value={f.fonte ?? ""} onChange={(e) => setF({ ...f, fonte: e.target.value })} /></Field>
-
+          <div className="md:col-span-2">
+            <Field label="Nome do candidato"><Input value={f.nome ?? ""} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Field>
+          </div>
+          <Field label="WhatsApp / Telefone">
+            <div className="flex gap-2 items-center">
+              <Input value={f.telefone ?? ""} placeholder="(11) 99999-9999" onChange={(e) => setF({ ...f, telefone: e.target.value })} />
+              {wa && <a href={wa} target="_blank" rel="noreferrer" className="text-success shrink-0" title="Abrir WhatsApp"><MessageCircle className="h-4 w-4" /></a>}
+            </div>
+          </Field>
+          <Field label="Link do Currículo / LinkedIn">
+            <div className="flex gap-2 items-center">
+              <Input value={f.linkedin ?? ""} placeholder="https://…" onChange={(e) => setF({ ...f, linkedin: e.target.value })} />
+              {linkedinUrl && <a href={linkedinUrl} target="_blank" rel="noreferrer" className="text-primary shrink-0" title="Abrir perfil"><ExternalLink className="h-4 w-4" /></a>}
+            </div>
+          </Field>
           <Field label="Status"><Sel value={f.status} onChange={(v) => setF({ ...f, status: v, statusOriginal: v })} options={STATUS_OPTIONS} /></Field>
-          <Field label="Etapa"><Sel value={f.etapa ?? ""} onChange={(v) => setF({ ...f, etapa: v })} options={ETAPA_OPTIONS} allowEmpty /></Field>
-          <Field label="Interesse"><Sel value={f.interesse ?? ""} onChange={(v) => setF({ ...f, interesse: v })} options={INTERESSE_OPTIONS} allowEmpty /></Field>
-          <Field label="Motivo de descarte"><Sel value={f.motivo ?? ""} onChange={(v) => setF({ ...f, motivo: v })} options={MOTIVO_DESCARTE_OPTIONS} allowEmpty /></Field>
-
           <Field label="Pretensão salarial (R$)">
             <Input type="number" value={f.pretensao ?? ""} onChange={(e) => setF({ ...f, pretensao: e.target.value ? Number(e.target.value) : undefined })} />
           </Field>
-          <Field label="Senioridade"><Input value={f.senioridade ?? ""} onChange={(e) => setF({ ...f, senioridade: e.target.value })} /></Field>
-          <Field label="Fit técnico"><Input value={f.fit_tecnico ?? ""} onChange={(e) => setF({ ...f, fit_tecnico: e.target.value })} /></Field>
-          <Field label="Fit cultural"><Input value={f.fit_cultural ?? ""} onChange={(e) => setF({ ...f, fit_cultural: e.target.value })} /></Field>
-
-          <Field label="Responsável RH"><Input value={f.responsavel_rh ?? ""} onChange={(e) => setF({ ...f, responsavel_rh: e.target.value })} /></Field>
-          <Field label="Próxima ação"><Input value={f.proxima_acao ?? ""} onChange={(e) => setF({ ...f, proxima_acao: e.target.value })} /></Field>
-          <Field label="Data abordagem"><Input type="date" value={f.data_abordagem ?? ""} onChange={(e) => setF({ ...f, data_abordagem: e.target.value })} /></Field>
-          <Field label="Data último retorno"><Input type="date" value={f.data_ultimo_retorno ?? ""} onChange={(e) => setF({ ...f, data_ultimo_retorno: e.target.value })} /></Field>
-          <Field label="Data próxima ação"><Input type="date" value={f.data_proxima_acao ?? ""} onChange={(e) => setF({ ...f, data_proxima_acao: e.target.value })} /></Field>
-
-          <div className="md:col-span-2"><Field label="Observações"><Textarea rows={3} value={f.observacoes ?? ""} onChange={(e) => setF({ ...f, observacoes: e.target.value })} /></Field></div>
+          <div className="md:col-span-2">
+            <Field label="Observações"><Textarea rows={4} value={f.observacoes ?? ""} onChange={(e) => setF({ ...f, observacoes: e.target.value })} /></Field>
+          </div>
         </div>
+
+        {/* Avançado */}
+        <button
+          type="button"
+          onClick={() => setAdvOpen((v) => !v)}
+          className="mt-2 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground"
+        >
+          {advOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />} Campos avançados
+        </button>
+
+        {advOpen && (
+          <div className="grid md:grid-cols-2 gap-3 mt-2 border-t pt-3">
+            <Field label="Cargo atual"><Input value={f.cargo_atual ?? ""} onChange={(e) => setF({ ...f, cargo_atual: e.target.value })} /></Field>
+            <Field label="Empresa atual"><Input value={f.empresa_atual ?? ""} onChange={(e) => setF({ ...f, empresa_atual: e.target.value })} /></Field>
+            <Field label="Cidade/UF"><Input value={f.cidade_uf ?? ""} onChange={(e) => setF({ ...f, cidade_uf: e.target.value })} /></Field>
+            <Field label="E-mail"><Input value={f.email ?? ""} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+            <Field label="Fonte"><Input value={f.fonte ?? ""} onChange={(e) => setF({ ...f, fonte: e.target.value })} /></Field>
+            <Field label="Responsável RH"><Input value={f.responsavel_rh ?? ""} onChange={(e) => setF({ ...f, responsavel_rh: e.target.value })} /></Field>
+            <Field label="Etapa"><Sel value={f.etapa ?? ""} onChange={(v) => setF({ ...f, etapa: v })} options={ETAPA_OPTIONS} allowEmpty /></Field>
+            <Field label="Interesse"><Sel value={f.interesse ?? ""} onChange={(v) => setF({ ...f, interesse: v })} options={INTERESSE_OPTIONS} allowEmpty /></Field>
+            <Field label="Motivo de descarte"><Sel value={f.motivo ?? ""} onChange={(v) => setF({ ...f, motivo: v })} options={MOTIVO_DESCARTE_OPTIONS} allowEmpty /></Field>
+            <Field label="Senioridade"><Input value={f.senioridade ?? ""} onChange={(e) => setF({ ...f, senioridade: e.target.value })} /></Field>
+            <Field label="Fit técnico"><Input value={f.fit_tecnico ?? ""} onChange={(e) => setF({ ...f, fit_tecnico: e.target.value })} /></Field>
+            <Field label="Fit cultural"><Input value={f.fit_cultural ?? ""} onChange={(e) => setF({ ...f, fit_cultural: e.target.value })} /></Field>
+            <Field label="Próxima ação"><Input value={f.proxima_acao ?? ""} onChange={(e) => setF({ ...f, proxima_acao: e.target.value })} /></Field>
+            <Field label="Data abordagem"><Input type="date" value={f.data_abordagem ?? ""} onChange={(e) => setF({ ...f, data_abordagem: e.target.value })} /></Field>
+            <Field label="Data último retorno"><Input type="date" value={f.data_ultimo_retorno ?? ""} onChange={(e) => setF({ ...f, data_ultimo_retorno: e.target.value })} /></Field>
+            <Field label="Data próxima ação"><Input type="date" value={f.data_proxima_acao ?? ""} onChange={(e) => setF({ ...f, data_proxima_acao: e.target.value })} /></Field>
+          </div>
+        )}
 
         {mode === "edit" && f.historico && f.historico.length > 0 && (
           <div className="border-t pt-3">
