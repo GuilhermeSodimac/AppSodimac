@@ -6,7 +6,9 @@ import {
 import { useVagasStore, type Vaga, type Criticidade, type Risco, type ChartRow } from "@/lib/vagas-store";
 import { Kpi, Funnel, BarChart, EditableField, Section } from "./primitives";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { EditableCard, CardEditDialog, FieldRow, RowsEditor } from "./EditableCard";
+import { BaseMapeamento } from "./BaseMapeamento";
 
 export function VagaDetail({ vaga }: { vaga: Vaga }) {
   const setCfg = useVagasStore((s) => s.setCfg);
