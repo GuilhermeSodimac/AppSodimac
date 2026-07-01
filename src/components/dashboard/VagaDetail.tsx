@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { EditableCard, CardEditDialog, FieldRow, RowsEditor } from "./EditableCard";
 import { BaseMapeamento } from "./BaseMapeamento";
+import { ResponsavelSelect } from "./ResponsavelSelect";
 
 export function VagaDetail({ vaga }: { vaga: Vaga }) {
   const setCfg = useVagasStore((s) => s.setCfg);
   const setMeta = useVagasStore((s) => s.setVagaMeta);
+  const setResponsavel = useVagasStore((s) => s.setResponsavel);
   const setOverrides = useVagasStore((s) => s.setOverrides);
   const removeVaga = useVagasStore((s) => s.removeVaga);
 
@@ -82,7 +84,17 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
             </div>
             <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
               <Meta label="Solicitante" value={cfg.solicitante} onChange={(v) => setCfg(vaga.id, { solicitante: v })} />
-              <Meta label="Responsável RH" value={cfg.responsavel} onChange={(v) => setCfg(vaga.id, { responsavel: v })} />
+              <div>
+                <div className="text-[10px] uppercase tracking-wider opacity-60">Responsável RH</div>
+                <div className="font-medium">
+                  <ResponsavelSelect
+                    userId={vaga.responsavelUserId ?? null}
+                    fallbackName={cfg.responsavel}
+                    onChange={({ userId, nome }) => setResponsavel(vaga.id, userId, nome || cfg.responsavel)}
+                    className="h-8 w-full rounded-md bg-white/10 text-white px-2 text-sm border-none outline-none"
+                  />
+                </div>
+              </div>
               <Meta label="Modelo" value={cfg.modelo} onChange={(v) => setCfg(vaga.id, { modelo: v })} />
               <Meta label="Localidade" value={cfg.localidade} onChange={(v) => setCfg(vaga.id, { localidade: v })} />
               <Meta label="Prazo" value={cfg.prazo} onChange={(v) => setCfg(vaga.id, { prazo: v })} />
@@ -175,7 +187,11 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
         <FieldRow label="Área" value={vaga.area} onChange={(v) => setMeta(vaga.id, { area: v })} />
         <FieldRow label="Senioridade" value={vaga.senioridade} onChange={(v) => setMeta(vaga.id, { senioridade: v })} />
         <FieldRow label="Solicitante" value={cfg.solicitante} onChange={(v) => setCfg(vaga.id, { solicitante: v })} />
-        <FieldRow label="Responsável RH" value={cfg.responsavel} onChange={(v) => setCfg(vaga.id, { responsavel: v })} />
+        <div className="space-y-1">
+          <div className="text-xs">Responsável RH</div>
+          <ResponsavelSelect userId={vaga.responsavelUserId ?? null} fallbackName={cfg.responsavel}
+            onChange={({ userId, nome }) => setResponsavel(vaga.id, userId, nome || cfg.responsavel)} />
+        </div>
         <FieldRow label="Modelo" value={cfg.modelo} onChange={(v) => setCfg(vaga.id, { modelo: v })} />
         <FieldRow label="Localidade" value={cfg.localidade} onChange={(v) => setCfg(vaga.id, { localidade: v })} />
         <FieldRow label="Prazo" value={cfg.prazo} onChange={(v) => setCfg(vaga.id, { prazo: v })} />
