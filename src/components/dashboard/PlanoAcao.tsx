@@ -19,7 +19,7 @@ export function PlanoAcao({ vagas }: { vagas: Vaga[] }) {
         )}
       </header>
 
-      <Section title="Pontos de atenção por vaga" subtitle="Editáveis na página individual de cada vaga">
+      <Section title="Pontos Críticos / Atenção por vaga" subtitle="Editáveis na página individual de cada vaga">
         <div className="grid md:grid-cols-2 gap-4">
           {vagas.map((v) => (
             <div key={v.id} className="card-elev p-5 border-l-4 border-l-danger">
