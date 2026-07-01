@@ -10,7 +10,8 @@ export type ViewKey =
   | { kind: "vaga"; id: string }
   | { kind: "plano" }
   | { kind: "importacao" }
-  | { kind: "admin" };
+  | { kind: "admin" }
+  | { kind: "config" };
 
 const NAV: { id: ViewKey["kind"]; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "exec", label: "Visão Executiva", icon: LayoutDashboard },
@@ -18,6 +19,7 @@ const NAV: { id: ViewKey["kind"]; label: string; icon: React.ComponentType<{ cla
   { id: "plano", label: "Plano de Ação", icon: ListChecks },
   { id: "importacao", label: "Importação", icon: Upload },
   { id: "admin", label: "Administração", icon: Users },
+  { id: "config", label: "Parâmetros do Sistema", icon: Settings },
 ];
 
 function critTone(c: string) {
