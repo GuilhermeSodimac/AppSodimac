@@ -273,8 +273,8 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
       <header className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="grid gap-6 px-6 py-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:px-8 md:py-7">
           <div className="min-w-0">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-              <EditableText k="gestao.header.eyebrow" placeholder="Recursos Humanos · Recrutamento & Seleção" />
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <EditableText k="gestao.header.eyebrow" placeholder="Recursos Humanos · Recrutamento e Seleção" />
             </div>
             <h1 className="mt-2 text-3xl md:text-4xl font-bold text-foreground leading-tight tracking-tight">
               <EditableText k="gestao.header.title" placeholder="Gestão de Vagas" />

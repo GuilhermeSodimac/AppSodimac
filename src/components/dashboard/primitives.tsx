@@ -86,10 +86,10 @@ export function Funnel({ data }: { data: { label: string; value: number }[] }) {
 }
 
 /**
- * Editable field — uses LOCAL state while focused and only commits to the
- * global store on blur / Enter. This avoids per-keystroke store writes that
- * caused input flicker, cursor jumps and dropped characters (realtime echo
- * race). Escape cancels and restores the previous value.
+ * Editable field — click-to-edit UX. In visualização normal renders plain text
+ * (no borders, no input chrome). Writers com Modo Edição ativo veem um lápis
+ * pequeno no hover; ao clicar, o campo vira input/textarea com borda discreta
+ * e botões Salvar/Cancelar. Enter salva (single-line), Escape cancela.
  */
 export function EditableField({
   value, onChange, multiline = false, className = "", placeholder,
@@ -98,57 +98,72 @@ export function EditableField({
   const modo = useFilters((s) => s.modoEdicao);
   const canEdit = Boolean(onChange) && isWriter && modo;
 
+  const [editing, setEditing] = useState(false);
   const [local, setLocal] = useState(value);
-  const editingRef = useRef(false);
-  useEffect(() => {
-    if (!editingRef.current) setLocal(value);
-  }, [value]);
+  useEffect(() => { if (!editing) setLocal(value); }, [value, editing]);
+
+  const displayText = value || placeholder;
+  const displayCls = value ? "" : "italic text-muted-foreground";
 
   if (!canEdit) {
     return multiline
-      ? <div className={`whitespace-pre-wrap text-sm leading-relaxed ${className}`}>{value || placeholder}</div>
-      : <span className={className}>{value || placeholder}</span>;
+      ? <div className={`whitespace-pre-wrap ${displayCls} ${className}`}>{displayText}</div>
+      : <span className={`${displayCls} ${className}`}>{displayText}</span>;
   }
 
-  const commit = () => {
-    editingRef.current = false;
-    if (local !== value) onChange!(local);
-  };
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      setLocal(value);
-      editingRef.current = false;
-      (e.target as HTMLElement).blur();
-    } else if (e.key === "Enter" && !multiline) {
-      (e.target as HTMLElement).blur();
-    }
-  };
-  const onFocus = () => { editingRef.current = true; };
-
-  if (multiline) {
+  if (!editing) {
     return (
-      <textarea
-        value={local}
-        placeholder={placeholder}
-        onFocus={onFocus}
-        onChange={(e) => setLocal(e.target.value)}
-        onBlur={commit}
-        onKeyDown={onKeyDown}
-        className={`w-full resize-none rounded-md border border-dashed border-primary/40 bg-primary/[0.03] p-2 text-sm leading-relaxed outline-none transition focus:border-primary focus:bg-muted ${className}`}
-        rows={Math.max(3, local.split("\n").length)}
-      />
+      <span className={`group/edit relative inline-flex items-start gap-1.5 ${multiline ? "w-full" : ""}`}>
+        {multiline
+          ? <span className={`whitespace-pre-wrap ${displayCls} ${className}`}>{displayText}</span>
+          : <span className={`${displayCls} ${className}`}>{displayText}</span>}
+        <button
+          type="button"
+          onClick={() => { setLocal(value); setEditing(true); }}
+          title="Editar"
+          className="opacity-0 group-hover/edit:opacity-100 focus:opacity-100 transition inline-flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 mt-0.5"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+      </span>
     );
   }
+
+  const save = () => { setEditing(false); if (local !== value) onChange!(local); };
+  const cancel = () => { setLocal(value); setEditing(false); };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") { e.preventDefault(); cancel(); }
+    else if (e.key === "Enter" && !multiline) { e.preventDefault(); save(); }
+    else if (e.key === "Enter" && multiline && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
+  };
+
   return (
-    <input
-      value={local}
-      placeholder={placeholder}
-      onFocus={onFocus}
-      onChange={(e) => setLocal(e.target.value)}
-      onBlur={commit}
-      onKeyDown={onKeyDown}
-      className={`w-full rounded-md border border-dashed border-primary/40 bg-primary/[0.03] px-2 py-1 text-sm outline-none transition focus:border-primary focus:bg-muted ${className}`}
-    />
+    <span className="inline-flex w-full flex-col gap-1.5">
+      {multiline ? (
+        <textarea
+          autoFocus
+          value={local}
+          placeholder={placeholder}
+          onChange={(e) => setLocal(e.target.value)}
+          onKeyDown={onKeyDown}
+          className={`w-full resize-none rounded-md border border-primary/50 bg-background p-2 text-sm leading-relaxed outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 ${className}`}
+          rows={Math.max(3, local.split("\n").length)}
+        />
+      ) : (
+        <input
+          autoFocus
+          value={local}
+          placeholder={placeholder}
+          onChange={(e) => setLocal(e.target.value)}
+          onKeyDown={onKeyDown}
+          className={`w-full rounded-md border border-primary/50 bg-background px-2 py-1 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 ${className}`}
+        />
+      )}
+      <span className="inline-flex gap-1.5">
+        <button type="button" onClick={save} className="rounded-md bg-primary text-primary-foreground text-xs font-medium px-2.5 py-1 hover:opacity-90">Salvar</button>
+        <button type="button" onClick={cancel} className="rounded-md border border-border text-xs font-medium px-2.5 py-1 hover:bg-muted">Cancelar</button>
+      </span>
+    </span>
   );
 }
 
