@@ -163,14 +163,34 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
       </div>
 
       {/* Filters — sem Etapa e Interesse */}
-      <div className="card-elev p-3 grid grid-cols-2 md:grid-cols-5 gap-2">
-        <div className="relative col-span-2">
-          <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-8" placeholder="Buscar por nome, WhatsApp, LinkedIn ou observações…" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(0); }} />
+      <div className="card-elev p-3 space-y-2">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
+          <div className="relative col-span-2">
+            <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input className="pl-8" placeholder="Buscar por nome, WhatsApp, LinkedIn ou observações…" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(0); }} />
+          </div>
+          <FilterSel value={fStatus} onChange={(v) => { setFStatus(v); setPage(0); }} placeholder="Status" options={statusOptions} />
+          <FilterSel value={fResp} onChange={(v) => { setFResp(v); setPage(0); }} placeholder="Responsável" options={responsaveis} />
+          <CurrencyInput placeholder="De: R$" value={fPretMin} onChange={(v) => { setFPretMin(v); setPage(0); }} />
+          <CurrencyInput placeholder="Até: R$" value={fPretMax} onChange={(v) => { setFPretMax(v); setPage(0); }} />
         </div>
-        <FilterSel value={fStatus} onChange={(v) => { setFStatus(v); setPage(0); }} placeholder="Status" options={statusOptions} />
-        <FilterSel value={fResp} onChange={(v) => { setFResp(v); setPage(0); }} placeholder="Responsável" options={responsaveis} />
-        <Input placeholder="Pretensão mín. (R$)" type="number" value={fPretMin} onChange={(e) => { setFPretMin(e.target.value); setPage(0); }} />
+        {hasFilter && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="text-xs text-muted-foreground">
+              {(fPretMin != null || fPretMax != null) && (
+                <span>
+                  Filtro aplicado: pretensão{" "}
+                  {fPretMin != null && fPretMax != null
+                    ? <>entre <strong>{brl(fPretMin)}</strong> e <strong>{brl(fPretMax)}</strong></>
+                    : fPretMin != null
+                      ? <>a partir de <strong>{brl(fPretMin)}</strong></>
+                      : <>até <strong>{brl(fPretMax!)}</strong></>}
+                </span>
+              )}
+            </div>
+            <Button variant="ghost" size="sm" onClick={limparFiltros}>Limpar filtros</Button>
+          </div>
+        )}
       </div>
 
       {/* Table */}
