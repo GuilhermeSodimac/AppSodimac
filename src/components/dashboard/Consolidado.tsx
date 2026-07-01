@@ -99,7 +99,7 @@ function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void
   const desc = descartados(vaga.candidatos);
   const pretensao = estatPretensao(vaga.candidatos);
   const statusList = contarPorStatus(vaga.candidatos);
-  const sr = vaga.candidatos.filter((c) => c.status === "Sem retorno").length;
+  const sr = semRetorno(vaga.candidatos);
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 space-y-4">
