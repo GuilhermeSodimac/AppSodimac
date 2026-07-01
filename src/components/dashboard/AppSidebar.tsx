@@ -14,7 +14,7 @@ export type ViewKey =
   | { kind: "config" };
 
 const NAV: { id: ViewKey["kind"]; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "exec", label: "Visão Executiva", icon: LayoutDashboard },
+  { id: "exec", label: "Painel de Gestão de Vagas", icon: LayoutDashboard },
   { id: "vagas", label: "Gestão de Vagas", icon: Briefcase },
   { id: "plano", label: "Plano de Ação", icon: ListChecks },
   { id: "importacao", label: "Importação", icon: Upload },
