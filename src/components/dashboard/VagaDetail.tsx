@@ -152,8 +152,8 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
             </EditableCard>
           </div>
 
-          <Section title="Pontos de atenção">
-            <EditableCard onOpenEditor={() => setOpenPontos(true)} title="Editar pontos de atenção">
+          <Section title="Pontos Críticos / Atenção">
+            <EditableCard onOpenEditor={() => setOpenPontos(true)} title="Editar Pontos Críticos / Atenção">
               <div className="card-elev p-5 pr-12 border-l-4 border-l-warn">
                 <EditableField multiline value={cfg.pontosAtencao} onChange={(v) => setCfg(vaga.id, { pontosAtencao: v })} />
               </div>
