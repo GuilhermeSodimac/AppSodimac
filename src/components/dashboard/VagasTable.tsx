@@ -56,7 +56,7 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
         <Filter label="Criticidade" value={fCrit} onChange={setFCrit} options={["todos", "Crítica", "Alta", "Média", "Baixa"]} />
         <Filter label="Risco" value={fRisco} onChange={setFRisco} options={["todos", "Crítico", "Alto", "Moderado", "Baixo"]} />
         <Filter label="Área" value={fArea} onChange={setFArea} options={["todos", ...areas]} />
-        {isEditor && modo && <Button size="sm" onClick={() => setOpenNova(true)}>+ Nova vaga</Button>}
+        {isWriter && modo && <Button size="sm" onClick={() => setOpenNova(true)}>+ Nova vaga</Button>}
       </div>
 
       <div className="card-elev overflow-x-auto">
@@ -99,7 +99,7 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1 justify-end">
                       <button onClick={(e) => { e.stopPropagation(); onOpen(v.id); }} className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted" title="Abrir"><ExternalLink className="h-3.5 w-3.5" /></button>
-                      {isEditor && modo && (
+                      {isWriter && modo && (
                         <button
                           onClick={(e) => { e.stopPropagation(); if (confirm(`Remover a vaga "${v.nome}"?`)) removeVaga(v.id); }}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-danger/10 text-danger" title="Excluir"
