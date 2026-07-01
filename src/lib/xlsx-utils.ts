@@ -3,7 +3,7 @@ import type { Candidato } from "./vagas-data";
 import { newCandidatoId } from "./vagas-data";
 import type { Vaga } from "./vagas-store";
 import { slugify } from "./vagas-store";
-import { CORE_COLUMNS } from "./candidato-schema";
+// (candidato-schema is used elsewhere; nothing needed here)
 
 /** sinônimos → chave interna do Candidato */
 const SYNONYMS: Record<string, keyof Candidato | "__vaga" | "__area" | "__senioridade_vaga"> = {
