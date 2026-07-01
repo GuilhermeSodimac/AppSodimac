@@ -127,8 +127,8 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
             </div>
           </EditableCard>
 
-          <Section title="Cenário atual" subtitle="Editável — clique no texto ou no lápis para alterar">
-            <EditableCard onOpenEditor={() => setOpenCenario(true)} title="Editar cenário">
+          <Section title="Cenário Atual" subtitle="Editável — clique no texto ou no lápis para alterar">
+            <EditableCard onOpenEditor={() => setOpenCenario(true)} title="Editar Cenário Atual">
               <div className="card-elev p-6 pr-12">
                 <EditableField multiline value={cfg.cenario} onChange={(v) => setCfg(vaga.id, { cenario: v })} />
               </div>
@@ -152,8 +152,8 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
             </EditableCard>
           </div>
 
-          <Section title="Pontos de atenção">
-            <EditableCard onOpenEditor={() => setOpenPontos(true)} title="Editar pontos de atenção">
+          <Section title="Pontos Críticos / Atenção">
+            <EditableCard onOpenEditor={() => setOpenPontos(true)} title="Editar Pontos Críticos / Atenção">
               <div className="card-elev p-5 pr-12 border-l-4 border-l-warn">
                 <EditableField multiline value={cfg.pontosAtencao} onChange={(v) => setCfg(vaga.id, { pontosAtencao: v })} />
               </div>
@@ -224,7 +224,7 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
         <RowsEditor rows={motivosDraft} setRows={setMotivosDraft} />
       </CardEditDialog>
 
-      <CardEditDialog open={openCenario} onOpenChange={setOpenCenario} title="Editar cenário atual">
+      <CardEditDialog open={openCenario} onOpenChange={setOpenCenario} title="Editar Cenário Atual">
         <textarea
           value={cfg.cenario}
           onChange={(e) => setCfg(vaga.id, { cenario: e.target.value })}
@@ -232,7 +232,7 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
         />
       </CardEditDialog>
 
-      <CardEditDialog open={openPontos} onOpenChange={setOpenPontos} title="Editar pontos de atenção">
+      <CardEditDialog open={openPontos} onOpenChange={setOpenPontos} title="Editar Pontos Críticos / Atenção">
         <p className="text-xs text-muted-foreground">Um por linha.</p>
         <textarea
           value={cfg.pontosAtencao}

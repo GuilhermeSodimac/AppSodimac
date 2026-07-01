@@ -96,8 +96,8 @@ export function NovaVagaDialog({ open, onClose }: { open: boolean; onClose: () =
             </select>
           </Field>
           <div className="col-span-2"><Field label="Próximo passo"><Input value={f.proximoPasso} onChange={(e) => setF({ ...f, proximoPasso: e.target.value })} /></Field></div>
-          <div className="col-span-2"><Field label="Cenário atual"><Textarea rows={3} value={f.cenario} onChange={(e) => setF({ ...f, cenario: e.target.value })} /></Field></div>
-          <div className="col-span-2"><Field label="Pontos de atenção (um por linha)"><Textarea rows={4} value={f.pontosAtencao} onChange={(e) => setF({ ...f, pontosAtencao: e.target.value })} /></Field></div>
+          <div className="col-span-2"><Field label="Cenário Atual"><Textarea rows={3} value={f.cenario} onChange={(e) => setF({ ...f, cenario: e.target.value })} /></Field></div>
+          <div className="col-span-2"><Field label="Pontos Críticos / Atenção (um por linha)"><Textarea rows={4} value={f.pontosAtencao} onChange={(e) => setF({ ...f, pontosAtencao: e.target.value })} /></Field></div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
