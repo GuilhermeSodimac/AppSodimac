@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useAuth } from "@/lib/auth-store";
 import { useFilters } from "@/lib/filter-store";
+import { useProfiles } from "@/lib/profiles-store";
 import { downloadTemplate, exportVagasToXlsx, parseXlsxFile } from "@/lib/xlsx-utils";
 import { exportPptx } from "@/lib/pptx-export";
 import { Button } from "@/components/ui/button";
@@ -13,9 +14,11 @@ export function ImportacaoPage({ vagasFiltradas }: { vagasFiltradas: Vaga[] }) {
   const upsert = useVagasStore((s) => s.upsertVagaFromImport);
   const textos = useVagasStore((s) => s.textos);
   const reset = useVagasStore((s) => s.resetAll);
-  const { isEditor, isAdmin } = useAuth();
+  const { isWriter, isAdmin, isRecruiter, userId, email } = useAuth();
   const modo = useFilters((s) => s.modoEdicao);
   const responsavel = useFilters((s) => s.responsavelRH);
+  const profiles = useProfiles((s) => s.profiles);
+  const meProfile = profiles.find((p) => p.user_id === userId);
 
   const [preview, setPreview] = useState<{ vagas: { id: string; nome: string; candidatos: unknown[] }[]; totalLinhas: number } | null>(null);
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
