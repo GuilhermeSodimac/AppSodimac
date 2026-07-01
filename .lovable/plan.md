@@ -1,123 +1,90 @@
 
-## Objetivo
+# Parâmetros do Sistema — Central de Configuração
 
-Introduzir o perfil **Recrutador**, transformar o campo **Responsável RH** em vínculo real com um usuário, permitir que o Admin **gerencie perfil e senha** dos usuários, e reforçar a segurança para que Recrutadores só enxerguem/editem as vagas atribuídas a eles — inclusive no banco (RLS), não só na tela.
-
----
-
-## 1. Banco de dados (migrations)
-
-**Enum de papéis**
-- Adicionar `'recrutador'` ao enum `app_role` (já existe admin/editor/viewer).
-
-**Tabela `vagas`**
-- Nova coluna `responsavel_user_id uuid` (FK lógica para `profiles.user_id`, nullable).
-- Manter `cfg->>responsavel` como texto legível (nome exibido); a fonte de verdade para permissão passa a ser `responsavel_user_id`.
-- Migration de dados: para cada vaga existente, tentar casar `cfg->>responsavel` com `profiles.nome` (case-insensitive) e preencher `responsavel_user_id`. Sem match → fica NULL e aparece como "Responsável não vinculado".
-
-**Funções SECURITY DEFINER (novas/atualizadas)**
-- `has_role` já existe.
-- `is_admin()` / `is_recruiter()` helpers.
-- `can_access_vaga(_vaga_id text)` → admin/editor liberado; recrutador só se `responsavel_user_id = auth.uid()`; viewer só leitura conforme política.
-- `admin_set_role`: atualizar para aceitar `'recrutador'` e parar de auto-inserir role `editor` para admin (mantém só o role escolhido — evita confusão que hoje deixa o "admin" também com editor).
-- `admin_upsert_profile`: passa a aceitar `_role app_role` e grava atomicamente em `user_roles` (isso corrige o bug de "perfil não salva no modal").
-- `admin_set_password(_target uuid, _new_password text)` — usa `auth.admin` via extension `pgcrypto`/`supabase_functions` NÃO é possível direto no SQL público; **na verdade** essa operação exige service role. Portanto vamos expor via **server function** `adminSetPassword` que usa `supabaseAdmin.auth.admin.updateUserById`. Idem `adminCreateUser` (cria auth user + profile + role em uma chamada).
-
-**RLS reforçado em `vagas`**
-- SELECT: admin/editor = todas; recrutador = somente onde `responsavel_user_id = auth.uid()`; viewer = todas (leitura) — configurável, por padrão todas.
-- UPDATE/DELETE: admin/editor = todas; recrutador = somente as suas; viewer = nenhuma.
-- INSERT: admin/editor; recrutador só se `responsavel_user_id = auth.uid()`.
-
-**RLS em `textos`**
-- SELECT autenticados; UPDATE só admin/editor (recrutador não altera textos globais).
+A especificação cobre 24 blocos. Fazer tudo em uma única entrega gera um PR gigante, difícil de testar e propenso a regressão nos dashboards que já funcionam. Proponho **entregar em 3 fases**, cada uma testável de ponta a ponta. Você aprova a Fase 1 e eu já começo; as fases 2 e 3 seguem em turnos seguintes.
 
 ---
 
-## 2. Server functions novas (`src/lib/admin.functions.ts`)
+## Arquitetura comum (vale para as 3 fases)
 
-Protegidas por `requireSupabaseAuth` + checagem `has_role('admin')`:
-
-- `adminCreateUser({ email, password, nome, cargo, responsavelRh, role, status })` → cria em `auth.users`, cria profile, define role.
-- `adminUpdateUserPassword({ userId, newPassword })`.
-- `adminDeleteUser({ userId })` (opcional; hoje não existe).
-
-Registrar bearer middleware já está OK (`attachSupabaseAuth`).
+- Nova tabela `app_settings` no backend, chave/valor JSONB, versionada, com RLS: leitura para autenticados, escrita apenas para Admin.
+- Store `useSettingsStore` no front, carrega uma vez, subscreve Realtime → qualquer alteração de Admin reflete em todos os usuários abertos.
+- Substituir a função `classifyStatus` fixa por um **resolver** que lê o mapa parametrizado (`statusName → categoria`), com fallback para as regras atuais quando o status não estiver cadastrado (compatibilidade retroativa — nenhum dado se perde).
+- Cores das categorias viram tokens semânticos (`--status-ativo`, `--status-sem-retorno`, `--status-descartado`, `--status-contratado`, `--status-neutro`) — badges, funis e gráficos passam a ler daí.
+- Nova rota `/parametros` (só Admin), com layout em abas laterais estilo consultoria (Marinho/Cinza/Branco), consistente com o resto do sistema.
 
 ---
 
-## 3. Frontend — Perfis e permissões
+## Fase 1 — Núcleo (o que você mais pediu)
 
-**`auth-store.ts`**
-- Adicionar `role: 'recrutador'` ao union `Role`.
-- Novos flags: `isRecruiter`, `canEditVaga(vaga)`, `canSeeVaga(vaga)`.
+Objetivo: **Admin define como cada status é contabilizado**, e todos os KPIs recalculam automaticamente.
 
-**`filter-store.ts` / listas**
-- `listaResponsaveis` passa a vir dos **profiles ativos** (não do texto das vagas).
-- Filtro global de Responsável RH:
-  - Admin/editor: pode escolher qualquer um ou "Todos".
-  - Recrutador: filtro **travado** no próprio user e oculto.
+1. Backend: tabela `app_settings` + seed com os status atuais mapeados nas 5 categorias (Ativo, Sem Retorno, Descartado, Contratado, Não Contabilizar).
+2. Tela **Parâmetros do Sistema** com as 3 primeiras abas:
+   - **Classificação dos Status** — tabela editável (nome, categoria, cor, ordem, ativo/inativo, nº de candidatos usando, ações). Adicionar / editar / inativar / excluir (bloqueado se em uso, com confirmação forte).
+   - **Motivos de Descarte** — CRUD equivalente. Mantém a regra estrita de "Não informou motivo" (Status ∈ {Sem interesse, Declinou} **e** motivo vazio/—).
+   - **Pendências de Parametrização** — lista status/motivos vistos na base mas ainda não cadastrados, com botão "Classificar agora".
+3. Refactor de `classifyStatus`, `STATUS_COR`, `MOTIVO_COR` para consumirem o store parametrizado.
+4. Impacto propagado automaticamente em: cards de vaga, funil, KPIs consolidados, VagaDetail, VagasTable, Base de Mapeamento, exportações PPTX/Excel.
+5. Ao importar planilha com status novo: modal "Novo status identificado — classificar como…" (Admin classifica na hora; Recrutador cria como pendente).
 
-**`vagas-store.ts`**
-- `Vaga` ganha `responsavelUserId?: string`.
-- Getter derivado `vagasVisiveis` que já aplica o filtro por permissão (a RLS já filtra também no servidor, mas isso mantém a UI consistente antes do fetch retornar).
-
----
-
-## 4. Frontend — Responsável RH como dropdown
-
-Substituir os inputs de texto de "Responsável RH" por um `<Select>` populado com profiles ativos (nome, com o role como legenda) em:
-- Cabeçalho / edição da vaga (`VagaDetail.tsx`)
-- `NovaVagaDialog.tsx`
-- `VagasTable.tsx` (coluna editável)
-- Filtro global (`GlobalFilters.tsx`)
-- Importação: quando o parser vir a coluna Responsável, tenta match por nome/email. Não achou → item entra numa lista "Responsáveis não vinculados" mostrada no `ImportacaoPage.tsx` com botão para vincular a um usuário existente antes de confirmar.
-
-Persistência: sempre grava `responsavel_user_id` + snapshot do nome em `cfg.responsavel` (para exportações e legibilidade histórica).
+**Testes cobertos nesta fase:** 1, 2, 3, 4, 5, 6, 9, 10 da sua lista.
 
 ---
 
-## 5. Correção do modal de Admin (`AdminUsers.tsx`)
+## Fase 2 — Taxonomias da vaga
 
-Reescrever o `UserDialog`:
-- Campo **Perfil de acesso** (select: Administrador, Editor, Recrutador, Visualizador) — hoje está faltando, esse é o bug principal.
-- Campos **Senha inicial / Confirmar** (só na criação; obrigatórios).
-- Na edição: campos **Nova senha / Confirmar** (opcionais); se vazios, mantém a senha.
-- Botão "Alterar senha" separado na linha da tabela também.
-- Ao salvar, chama server functions:
-  - Criar: `adminCreateUser` (cria auth + profile + role em uma transação lógica).
-  - Editar: `admin_upsert_profile` (agora aceita role) + `adminUpdateUserPassword` se preenchido.
-- Toast: "Perfil atualizado com sucesso" / "Senha atualizada com sucesso".
+Abas adicionais (mesmo padrão CRUD + cor + ordem + ativo/inativo + bloqueio de exclusão em uso):
 
-Também remover o hack atual de pedir "User ID (UUID)" na criação — o admin agora cria de fato o usuário.
+- **Criticidade da Vaga**
+- **Risco da Vaga**
+- **Áreas / Departamentos**
+- **Modelo de Trabalho**
+- **Localidades**
+
+Todos alimentando dropdowns e filtros da Gestão de Vagas, cadastro/edição, e exportações. Cores viram tokens semânticos.
 
 ---
 
-## 6. Dashboards e exportações
+## Fase 3 — Importação, Exibição e Exportação
 
-- `Consolidado.tsx`, `PlanoAcao.tsx`, `VagasTable.tsx`, `BaseMapeamento.tsx`, `pptx-export.ts`, `xlsx-utils` (export) já recebem `vagasFiltradas`; passar a alimentar essa lista a partir de `vagasVisiveis` (aplica permissão + filtro RH).
-- Rota `/vaga/:id` (view atual): se recrutador tentar abrir vaga que não é dele, mostra tela "Você não tem acesso a esta vaga".
+- **Mapeamento de Colunas da Planilha** — sinônimos configuráveis por campo (Nome, WhatsApp, LinkedIn, Pretensão, Observações…). O parser de import lê essa config.
+- **Regras de Duplicidade** — checkboxes de critérios ativos (e-mail, WhatsApp, LinkedIn, nome+empresa, nome+vaga) + ação padrão (atualizar / manter os dois / ignorar).
+- **Exibição da Gestão de Vagas** — toggles (cards vs tabela, itens por página, mostrar/ocultar Pretensão Mediana, Cenário Atual, Pontos Críticos, funil, densidade do card).
+- **Exportações** — defaults (apenas filtradas, incluir/excluir seções no PPTX e Excel, ordem de colunas).
 
----
-
-## 7. Testes manuais que vou rodar
-
-Os 9 cenários que você listou (alterar perfil, criar/alterar senha, recrutador vê só suas vagas, mudança de responsável não zera KPIs, importação com match automático de responsável etc.).
+**Testes cobertos:** 7, 8 da sua lista.
 
 ---
 
 ## Detalhes técnicos (para referência)
 
-- Enum ALTER: `ALTER TYPE app_role ADD VALUE 'recrutador'` (em migration própria — Postgres exige commit antes de usar o valor novo).
-- Senha: usada via `supabaseAdmin.auth.admin.createUser({ email, password, email_confirm: true })` e `updateUserById(id, { password })`.
-- RLS recrutador: `USING (public.has_role(auth.uid(),'admin') OR public.has_role(auth.uid(),'editor') OR responsavel_user_id = auth.uid())`.
-- Mantemos backwards-compat: se `responsavel_user_id` é NULL, apenas admin/editor veem/editam — recrutadores não são "donos" implícitos por nome.
+```text
+src/
+├── routes/_authenticated/parametros.tsx           (nova rota, gate Admin)
+├── components/parametros/
+│   ├── ParametrosLayout.tsx                       (abas laterais)
+│   ├── StatusConfig.tsx                           (Fase 1)
+│   ├── MotivosConfig.tsx                          (Fase 1)
+│   ├── PendenciasConfig.tsx                       (Fase 1)
+│   ├── CriticidadeConfig.tsx / RiscoConfig.tsx    (Fase 2)
+│   ├── AreasConfig.tsx / LocalidadesConfig.tsx    (Fase 2)
+│   ├── ModeloTrabalhoConfig.tsx                   (Fase 2)
+│   ├── ImportacaoConfig.tsx                       (Fase 3)
+│   ├── DuplicidadesConfig.tsx                     (Fase 3)
+│   ├── ExibicaoConfig.tsx                         (Fase 3)
+│   └── ExportacaoConfig.tsx                       (Fase 3)
+├── lib/settings-store.ts                          (Zustand + Realtime)
+└── lib/vagas-data.ts                              (classifyStatus consome store)
+
+DB: app_settings(key text PK, value jsonb, updated_at, updated_by)
+    + RLS admin-write / authenticated-read + GRANTs.
+```
+
+Fallback: enquanto a config estiver vazia, o sistema mantém as regras atuais — zero regressão no dia da entrega.
 
 ---
 
-## Confirmações rápidas antes de eu começar
+## Pergunta antes de começar
 
-1. **Editor** deve continuar vendo/editando **todas** as vagas (comportamento atual) ou você quer que também fique restrito ao Responsável RH dele? *Default proposto: continua vendo todas.*
-2. **Visualizador** deve ver **todas** as vagas (leitura) ou **só as vagas do responsável RH escolhido em `profiles.responsavel_rh`**? *Default proposto: vê todas em leitura.*
-3. Confirma que ao **criar usuário** a senha inicial é sempre definida pelo Admin (sem envio de e-mail de convite)?
-
-Se você responder "manda ver" eu sigo com os defaults acima.
+Confirma que posso **iniciar pela Fase 1** agora? Ela já entrega o principal objetivo declarado (parametrizar a contagem de cada status e recalcular tudo). Fase 2 e 3 seguem em turnos seguintes com o mesmo padrão visual e de permissões.

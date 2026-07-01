@@ -140,32 +140,68 @@ const ATIVO_KEYS = new Set(
   ].map(normStatusKey),
 );
 
-export type StatusClass = "ativo" | "sem_retorno" | "descartado" | "outro";
+export type StatusClass =
+  | "ativo"
+  | "sem_retorno"
+  | "descartado"
+  | "contratado"
+  | "nao_contabilizar"
+  | "outro";
+
+// Overrides parametrizados via "Parâmetros do Sistema".
+// Chaves normalizadas → categoria e cor (token). Setado pelo lists-store no boot/save.
+const _userCategoria = new Map<string, StatusClass>();
+const _userCor = new Map<string, string>();
+
+export function setStatusOverrides(entries: Array<{ nome: string; categoria?: StatusClass; cor?: string }>) {
+  _userCategoria.clear();
+  _userCor.clear();
+  for (const e of entries) {
+    const k = normStatusKey(e.nome);
+    if (!k) continue;
+    if (e.categoria) _userCategoria.set(k, e.categoria);
+    if (e.cor) _userCor.set(k, e.cor);
+  }
+}
 
 export function classifyStatus(status: string | undefined | null): StatusClass {
   const k = normStatusKey(status);
   if (!k) return "outro";
+  const ov = _userCategoria.get(k);
+  if (ov) return ov;
   if (DESCARTADO_KEYS.has(k)) return "descartado";
   if (SEM_RETORNO_KEYS.has(k)) return "sem_retorno";
   if (ATIVO_KEYS.has(k)) return "ativo";
   // fallbacks por substring (protege contra variações não catalogadas)
+  if (/contratad|admitid/.test(k)) return "contratado";
   if (/reprovad|declin|fora do perfil|sem interesse|descartad|nao recomendad|sem fit/.test(k)) return "descartado";
   if (/sem retorno|sem resposta/.test(k)) return "sem_retorno";
-  if (/entrevista|agendar|shortlist|finalista|proposta|aprovad|aguardando|pendente feedback|contratad|triagem|interessad|abordad|mapead/.test(k)) return "ativo";
+  if (/entrevista|agendar|shortlist|finalista|proposta|aprovad|aguardando|pendente feedback|triagem|interessad|abordad|mapead/.test(k)) return "ativo";
   return "outro";
 }
 
-// Cores por status — derivadas da classificação (fonte única).
-// Consumidores antigos continuam usando STATUS_COR[status].
+// Token de cor por categoria (default) — pode ser sobrescrito por status.
+export function corDaCategoria(c: StatusClass): string {
+  switch (c) {
+    case "ativo": return "success";
+    case "descartado": return "danger";
+    case "sem_retorno": return "warn";
+    case "contratado": return "navy";
+    case "nao_contabilizar": return "muted";
+    default: return "muted";
+  }
+}
+
+// Cores por status — derivadas da parametrização + classificação (fonte única).
 export const STATUS_COR = new Proxy({} as Record<string, string>, {
   get(_t, prop: string) {
-    const c = classifyStatus(prop);
-    if (c === "ativo") return "success";
-    if (c === "descartado") return "danger";
-    if (c === "sem_retorno") return "warn";
-    return "muted";
+    const k = normStatusKey(prop);
+    const cor = _userCor.get(k);
+    if (cor) return cor;
+    return corDaCategoria(classifyStatus(prop));
   },
 });
+
 
 // ---------- DADOS BRUTOS (da planilha) ----------
 
@@ -492,6 +528,11 @@ export function descartados(cs: Candidato[]) {
 export function semRetorno(cs: Candidato[]) {
   return cs.filter((c) => classifyStatus(c.status) === "sem_retorno").length;
 }
+
+export function contratados(cs: Candidato[]) {
+  return cs.filter((c) => classifyStatus(c.status) === "contratado").length;
+}
+
 
 export function formatBRL(v: number) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
