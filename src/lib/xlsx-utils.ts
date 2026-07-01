@@ -217,13 +217,17 @@ export function downloadTemplate() {
       "João Exemplo", "(11) 99999-9999", "https://linkedin.com/in/joao",
       "GG Financeiro", "Entrevista RH", "", 22000, "Disponibilidade em 30 dias",
       "Ana", "Financeiro", "Diretoria Financeira",
-      "Crítica", "Alto", "Agendar entrevista com gestor", "2026-06-25",
+      "Crítica", "Alto",
+      "Processo em fase final de entrevistas com finalistas.", "Pretensão média acima do budget; risco de perder para concorrente.",
+      "Agendar entrevista com gestor", "2026-06-25",
     ],
     [
       "Maria Exemplo", "(41) 98888-8888", "https://linkedin.com/in/maria",
       "Analista R&S Sr", "Sem interesse", "Pretensão salarial acima da faixa", "", "Sem retorno após 3 tentativas",
       "Bruno", "RH", "Gerência de RH",
-      "Alta", "Moderado", "Reforçar hunting", "2026-06-20",
+      "Alta", "Moderado",
+      "Mapeamento em curso, hunting ativo.", "Alta taxa de recusa por localidade.",
+      "Reforçar hunting", "2026-06-20",
     ],
   ];
   const ws = XLSX.utils.aoa_to_sheet(data);
