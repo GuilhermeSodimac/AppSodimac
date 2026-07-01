@@ -393,23 +393,17 @@ export function estatPretensao(cs: Candidato[]) {
 
 export function ativos(cs: Candidato[]) {
   const ativosSet = new Set([
-    "Agendar com RH",
-    "Entrevista RH",
-    "Entrevista Gestor",
-    "Pendente feedback Gestor",
-    "Verificar pretensão",
+    "Agendar com RH", "Entrevista RH", "Entrevista Gestor",
+    "Pendente feedback Gestor", "Verificar pretensão",
+    "Em andamento", "Interessado", "Abordado", "Shortlist", "Finalista", "Proposta",
   ]);
   return cs.filter((c) => ativosSet.has(c.status)).length;
 }
 
 export function descartados(cs: Candidato[]) {
   const set = new Set([
-    "Reprovado pelo RH",
-    "Reprovado pelo Gestor",
-    "Fora do perfil",
-    "Declinou",
-    "Não recomendado",
-    "Sem interesse",
+    "Reprovado pelo RH", "Reprovado pelo Gestor", "Fora do perfil",
+    "Declinou", "Não recomendado", "Sem interesse", "Descartado", "Reprovado",
   ]);
   return cs.filter((c) => set.has(c.status)).length;
 }
