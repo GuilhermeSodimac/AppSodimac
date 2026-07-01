@@ -305,6 +305,8 @@ export const useVagasStore = create<State>((set, get) => ({
     set((s) => ({ vagas: s.vagas.map((v) => (v.id === vagaId ? { ...v, candidatos } : v)) }));
     await db.from("vagas").update({ candidatos }).eq("id", vagaId);
   },
+
+  setTexto: async (key, value) => {
     set((s) => ({ textos: { ...s.textos, [key]: value } }));
     await db.from("textos").upsert({ key, value });
   },
