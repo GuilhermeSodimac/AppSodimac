@@ -92,60 +92,75 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
         </div>
       </EditableCard>
 
-      <EditableCard onOpenEditor={() => { setKpiDraft(k); setOpenKpis(true); }} title="Editar indicadores">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <Kpi label="Mapeados" value={k.mapeados} tone="navy" />
-          <Kpi label="Em andamento" value={k.andamento} tone="success" hint="Agendar + Entrevistas + Pendente" />
-          <Kpi label="Descartados" value={k.descartados} tone="danger" hint="Sem interesse, reprovado, fora do perfil" />
-          <Kpi label="Sem retorno" value={k.semRetorno} tone="warn" />
-          <Kpi label="Pretensão mediana" value={k.pretensaoMediana} tone="info" hint={pret ? `${pret.n} infos` : "Sem dados"} />
-          <Kpi label="Conversão p/ entrevista" value={k.conversao} tone={riscoTone} />
-        </div>
-      </EditableCard>
 
-      <Section title="Cenário atual" subtitle="Editável — clique no texto ou no lápis para alterar">
-        <EditableCard onOpenEditor={() => setOpenCenario(true)} title="Editar cenário">
-          <div className="card-elev p-6 pr-12">
-            <EditableField multiline value={cfg.cenario} onChange={(v) => setCfg(vaga.id, { cenario: v })} />
-          </div>
-        </EditableCard>
-      </Section>
+      <Tabs defaultValue="resumo" className="w-full">
+        <TabsList>
+          <TabsTrigger value="resumo">Resumo & Funil</TabsTrigger>
+          <TabsTrigger value="base">Base de Mapeamento</TabsTrigger>
+        </TabsList>
 
-      <div className="grid md:grid-cols-2 gap-6">
-        <EditableCard onOpenEditor={() => { setFunilDraft(funilData); setOpenFunil(true); }} title="Editar funil">
-          <div className="card-elev p-6 pr-12">
-            <h3 className="text-base font-semibold">Funil do processo</h3>
-            <p className="text-xs text-muted-foreground mb-4">Distribuição real dos candidatos por etapa</p>
-            {funilData.length ? <Funnel data={funilData} /> : <Empty />}
-          </div>
-        </EditableCard>
-        <EditableCard onOpenEditor={() => { setMotivosDraft(motivosData); setOpenMotivos(true); }} title="Editar motivos">
-          <div className="card-elev p-6 pr-12">
-            <h3 className="text-base font-semibold">Principais motivos</h3>
-            <p className="text-xs text-muted-foreground mb-4">Motivos de descarte / não avanço</p>
-            {motivosData.length ? <BarChart data={motivosData} colorVar="--color-accent" /> : <Empty />}
-          </div>
-        </EditableCard>
-      </div>
+        <TabsContent value="resumo" className="space-y-8 mt-4">
+          <EditableCard onOpenEditor={() => { setKpiDraft(k); setOpenKpis(true); }} title="Editar indicadores">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+              <Kpi label="Mapeados" value={k.mapeados} tone="navy" />
+              <Kpi label="Em andamento" value={k.andamento} tone="success" hint="Agendar + Entrevistas + Pendente" />
+              <Kpi label="Descartados" value={k.descartados} tone="danger" hint="Sem interesse, reprovado, fora do perfil" />
+              <Kpi label="Sem retorno" value={k.semRetorno} tone="warn" />
+              <Kpi label="Pretensão mediana" value={k.pretensaoMediana} tone="info" hint={pret ? `${pret.n} infos` : "Sem dados"} />
+              <Kpi label="Conversão p/ entrevista" value={k.conversao} tone={riscoTone} />
+            </div>
+          </EditableCard>
 
-      <Section title="Pontos de atenção">
-        <EditableCard onOpenEditor={() => setOpenPontos(true)} title="Editar pontos de atenção">
-          <div className="card-elev p-5 pr-12 border-l-4 border-l-warn">
-            <EditableField multiline value={cfg.pontosAtencao} onChange={(v) => setCfg(vaga.id, { pontosAtencao: v })} />
-          </div>
-        </EditableCard>
-      </Section>
+          <Section title="Cenário atual" subtitle="Editável — clique no texto ou no lápis para alterar">
+            <EditableCard onOpenEditor={() => setOpenCenario(true)} title="Editar cenário">
+              <div className="card-elev p-6 pr-12">
+                <EditableField multiline value={cfg.cenario} onChange={(v) => setCfg(vaga.id, { cenario: v })} />
+              </div>
+            </EditableCard>
+          </Section>
 
-      {pret && (
-        <Section title="Pretensão salarial dos candidatos" subtitle={`${pret.n} candidatos informaram pretensão`}>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Kpi label="Mínima" value={formatBRL(pret.min)} />
-            <Kpi label="Mediana" value={formatBRL(pret.mediana)} tone="info" />
-            <Kpi label="Média" value={formatBRL(pret.media)} tone="navy" />
-            <Kpi label="Máxima" value={formatBRL(pret.max)} />
+          <div className="grid md:grid-cols-2 gap-6">
+            <EditableCard onOpenEditor={() => { setFunilDraft(funilData); setOpenFunil(true); }} title="Editar funil">
+              <div className="card-elev p-6 pr-12">
+                <h3 className="text-base font-semibold">Funil do processo</h3>
+                <p className="text-xs text-muted-foreground mb-4">Distribuição real dos candidatos por etapa</p>
+                {funilData.length ? <Funnel data={funilData} /> : <Empty />}
+              </div>
+            </EditableCard>
+            <EditableCard onOpenEditor={() => { setMotivosDraft(motivosData); setOpenMotivos(true); }} title="Editar motivos">
+              <div className="card-elev p-6 pr-12">
+                <h3 className="text-base font-semibold">Principais motivos</h3>
+                <p className="text-xs text-muted-foreground mb-4">Motivos de descarte / não avanço</p>
+                {motivosData.length ? <BarChart data={motivosData} colorVar="--color-accent" /> : <Empty />}
+              </div>
+            </EditableCard>
           </div>
-        </Section>
-      )}
+
+          <Section title="Pontos de atenção">
+            <EditableCard onOpenEditor={() => setOpenPontos(true)} title="Editar pontos de atenção">
+              <div className="card-elev p-5 pr-12 border-l-4 border-l-warn">
+                <EditableField multiline value={cfg.pontosAtencao} onChange={(v) => setCfg(vaga.id, { pontosAtencao: v })} />
+              </div>
+            </EditableCard>
+          </Section>
+
+          {pret && (
+            <Section title="Pretensão salarial dos candidatos" subtitle={`${pret.n} candidatos informaram pretensão`}>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Kpi label="Mínima" value={formatBRL(pret.min)} />
+                <Kpi label="Mediana" value={formatBRL(pret.mediana)} tone="info" />
+                <Kpi label="Média" value={formatBRL(pret.media)} tone="navy" />
+                <Kpi label="Máxima" value={formatBRL(pret.max)} />
+              </div>
+            </Section>
+          )}
+        </TabsContent>
+
+        <TabsContent value="base" className="mt-4">
+          <BaseMapeamento vaga={vaga} />
+        </TabsContent>
+      </Tabs>
+
 
       <div className="pt-4 border-t border-border flex justify-end">
         <Button variant="ghost" size="sm" className="text-danger" onClick={() => { if (confirm(`Remover a vaga "${vaga.nome}"?`)) removeVaga(vaga.id); }}>
