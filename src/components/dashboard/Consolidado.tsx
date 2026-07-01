@@ -251,85 +251,91 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <header className="rounded-xl bg-card px-6 py-6 md:px-8 md:py-7 border border-border">
-        <div className="flex flex-wrap items-start justify-between gap-6">
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+      {/* Header — Executivo Consultivo */}
+      <header className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="grid gap-6 px-6 py-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:px-8 md:py-7">
+          <div className="min-w-0">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
               <EditableText k="gestao.header.eyebrow" placeholder="Recursos Humanos · Recrutamento & Seleção" />
             </div>
-            <h1 className="mt-2 text-3xl md:text-4xl font-semibold text-foreground leading-tight">
+            <h1 className="mt-2 text-3xl md:text-4xl font-bold text-foreground leading-tight tracking-tight">
               <EditableText k="gestao.header.title" placeholder="Gestão de Vagas" />
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground max-w-3xl">
+            <p className="mt-2 text-sm text-muted-foreground leading-relaxed max-w-3xl">
               <EditableText k="gestao.header.subtitle" multiline placeholder="Painel operacional para acompanhamento, atualização e gestão das posições em andamento." />
             </p>
             {isRecruiter && !isAdmin && (
-              <div className="mt-3 inline-flex items-center rounded-md bg-info/10 text-info px-3 py-1.5 text-xs">
+              <div className="mt-3 inline-flex items-center rounded-md bg-info/10 text-info px-3 py-1.5 text-xs font-medium">
                 Visualizando apenas as vagas em que você é Responsável RH.
               </div>
             )}
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap gap-2">
               {canCreate && (
-                <Button size="sm" onClick={() => setOpenNova(true)}>
+                <Button size="sm" onClick={() => setOpenNova(true)} className="h-9">
                   <Plus className="h-3.5 w-3.5 mr-1.5" /> Nova vaga
                 </Button>
               )}
               {isWriter && (
-                <Button size="sm" variant="outline" onClick={onGoToImportacao} disabled={!onGoToImportacao}>
+                <Button size="sm" variant="outline" className="h-9" onClick={onGoToImportacao} disabled={!onGoToImportacao}>
                   <Upload className="h-3.5 w-3.5 mr-1.5" /> Importar planilha
                 </Button>
               )}
-              <Button size="sm" variant="outline" onClick={() => downloadTemplate()}>
+              <Button size="sm" variant="outline" className="h-9" onClick={() => downloadTemplate()}>
                 <Download className="h-3.5 w-3.5 mr-1.5" /> Baixar modelo
               </Button>
             </div>
           </div>
 
-          {/* Recruiter filter pills — só admin/editor: recrutador vê apenas os seus */}
+          {/* Recruiter filter pills — só admin/editor */}
           {!isRecruiter && (
-            <div className="flex flex-wrap gap-1.5 justify-end max-w-[420px]">
-              <button
-                onClick={() => setResponsavel(RH_TODOS)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${responsavel === RH_TODOS ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/70 hover:bg-muted/70"}`}
-              >
-                Todos
-              </button>
-              {responsaveisAtivos.map((p) => {
-                const label = p.nome || p.email;
-                const active = responsavel === label;
-                return (
-                  <button
-                    key={p.user_id}
-                    onClick={() => setResponsavel(label)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${active ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/70 hover:bg-muted/70"}`}
-                  >
-                    {label.split(" ")[0]}
-                  </button>
-                );
-              })}
+            <div className="md:max-w-[420px]">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground md:text-right mb-2">
+                Recrutador
+              </div>
+              <div className="flex flex-wrap gap-1.5 md:justify-end">
+                <button
+                  onClick={() => setResponsavel(RH_TODOS)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${responsavel === RH_TODOS ? "bg-primary text-primary-foreground shadow-sm" : "bg-muted text-foreground/70 border border-border hover:bg-muted/70"}`}
+                >
+                  Todos
+                </button>
+                {responsaveisAtivos.map((p) => {
+                  const label = p.nome || p.email;
+                  const active = responsavel === label;
+                  return (
+                    <button
+                      key={p.user_id}
+                      onClick={() => setResponsavel(label)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${active ? "bg-primary text-primary-foreground shadow-sm" : "bg-muted text-foreground/70 border border-border hover:bg-muted/70"}`}
+                    >
+                      {label.split(" ")[0]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* KPI strip — inside header card, sober separator */}
+        <div className="border-t border-border bg-muted/30 px-6 py-5 md:px-8">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+            <KpiBox label="Total de vagas" value={vagasFiltradas.length} />
+            <KpiBox label="Vagas críticas" value={criticas} tone="danger" />
+            <KpiBox label="Mapeados" value={totalCand} />
+            <KpiBox label="Em andamento" value={totalAtivos} tone="success" />
+            <KpiBox label="Descartados" value={totalDesc} tone="danger" />
+            <KpiBox label="Sem retorno" value={totalSR} tone="warn" />
+            <KpiBox label="Pretensão mediana" value={pretensaoMediana} tone="info" />
+            <KpiBox label="Conversão p/ entrev." value={conversao} tone="info" />
+          </div>
+          {naoInformouMotivo > 0 && (
+            <div className="mt-3 text-[11px] text-muted-foreground italic">
+              <span className="not-italic font-semibold text-foreground">{naoInformouMotivo}</span> candidato(s) marcaram Sem interesse / Declinou <em>sem informar motivo</em>.
             </div>
           )}
         </div>
       </header>
-
-      {/* KPI row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
-        <KpiBox label="Total de vagas" value={vagasFiltradas.length} />
-        <KpiBox label="Vagas críticas" value={criticas} tone="danger" />
-        <KpiBox label="Mapeados" value={totalCand} />
-        <KpiBox label="Em andamento" value={totalAtivos} tone="success" />
-        <KpiBox label="Descartados" value={totalDesc} tone="danger" />
-        <KpiBox label="Sem retorno" value={totalSR} tone="warn" />
-        <KpiBox label="Pretensão mediana" value={pretensaoMediana} tone="info" />
-        <KpiBox label="Conversão p/ entrev." value={conversao} tone="info" />
-      </div>
-
-      {naoInformouMotivo > 0 && (
-        <div className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{naoInformouMotivo}</span> candidato(s) marcaram Sem interesse / Declinou <em>sem informar motivo</em>.
-        </div>
-      )}
 
       {/* Filtros operacionais */}
       <section className="rounded-xl border border-border bg-card p-4">
