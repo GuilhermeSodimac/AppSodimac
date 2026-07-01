@@ -96,6 +96,18 @@ export const adminUpdateUserPassword = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const adminSetUserStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { userId: string; status: "ativo" | "inativo" }) => data)
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }> };
+    const { error } = await admin.rpc("admin_set_status", { _target: data.userId, _status: data.status });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 export const adminDeleteUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { userId: string }) => data)

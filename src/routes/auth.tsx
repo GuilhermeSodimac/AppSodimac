@@ -35,7 +35,7 @@ function AuthPage() {
     const { error } = await fn(email, password);
     setBusy(false);
     if (error) setMsg(error);
-    else if (mode === "up") setMsg("Conta criada! Confirme seu email se solicitado e faça login.");
+    else if (mode === "up") setMsg("Conta criada. Você já pode entrar com email e senha.");
   }
 
   return (
@@ -69,7 +69,7 @@ function AuthPage() {
         </button>
 
         <p className="text-xs text-muted-foreground text-center pt-2 border-t">
-          O primeiro usuário cadastrado pode reivindicar o papel de <strong>editor</strong> dentro do dashboard.
+          O primeiro usuário cadastrado pode reivindicar o papel de <strong>administrador</strong> dentro do dashboard.
           Os demais usuários poderão visualizar mas não editar.
         </p>
       </form>
