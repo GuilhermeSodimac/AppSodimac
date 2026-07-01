@@ -125,7 +125,7 @@ export function AdminUsers() {
                 <td className="px-4 py-3 text-muted-foreground">{p.email}</td>
                 <td className="px-4 py-3 text-muted-foreground">{p.cargo || "—"}</td>
                 <td className="px-4 py-3">
-                  <span className={`text-xs rounded-full px-2 py-0.5 ${p.role === "admin" ? "bg-primary/15 text-primary" : p.role === "editor" ? "bg-success/15 text-success" : p.role === "recrutador" ? "bg-info/15 text-info" : "bg-muted text-muted-foreground"}`}>
+                  <span className={roleBadgeClass(p.role, p.status)}>
                     {ROLE_LABEL[p.role]}
                   </span>
                 </td>
@@ -190,7 +190,7 @@ export function AdminUsers() {
             const { error: e2 } = await updatePassword(payload.user_id, payload.newPassword);
             if (e2) { notify("err", e2); return false; }
           }
-          notify("ok", payload.newPassword ? "Perfil e senha atualizados com sucesso." : "Perfil de usuário atualizado com sucesso.");
+          notify("ok", payload.newPassword ? "Usuário e senha atualizados com sucesso." : "Usuário atualizado com sucesso.");
           return true;
         }}
       />
@@ -207,6 +207,18 @@ export function AdminUsers() {
       />
     </div>
   );
+}
+
+function roleBadgeClass(role: Role, status: "ativo" | "inativo") {
+  const base = "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold shadow-sm";
+  const inactive = status === "inativo" ? " opacity-50 grayscale" : "";
+  const variants: Record<Role, string> = {
+    admin: "border-primary/35 bg-primary/20 text-primary",
+    editor: "border-success/35 bg-success/20 text-success",
+    recrutador: "border-info/35 bg-info/20 text-info",
+    viewer: "border-border bg-secondary text-secondary-foreground",
+  };
+  return `${base} ${variants[role]}${inactive}`;
 }
 
 type FormShape = {

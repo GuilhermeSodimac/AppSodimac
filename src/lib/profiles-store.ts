@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { supabase } from "@/integrations/supabase/client";
 import type { Role } from "./auth-store";
-import { adminCreateUser, adminUpdateUserPassword, adminDeleteUser } from "./admin.functions";
+import { adminCreateUser, adminUpdateProfile, adminUpdateUserPassword, adminSetUserStatus, adminDeleteUser } from "./admin.functions";
 
 export type Profile = {
   user_id: string;
@@ -60,19 +60,20 @@ export const useProfiles = create<State>((set, get) => ({
   },
 
   upsertProfile: async (p) => {
-    const args: Record<string, unknown> = {
-      _target: p.user_id,
-      _email: p.email,
-      _nome: p.nome,
-      _cargo: p.cargo,
-      _responsavel_rh: p.responsavel_rh,
-      _status: p.status,
-    };
-    if (p.role) args._role = p.role;
-    const { error } = await db.rpc("admin_upsert_profile", args);
-    if (error) return { error: error.message };
-    await get().load();
-    return {};
+    try {
+      await adminUpdateProfile({ data: { ...p, role: p.role ?? "viewer" } });
+      set((state) => ({
+        profiles: state.profiles.map((profile) =>
+          profile.user_id === p.user_id
+            ? { ...profile, ...p, role: p.role ?? profile.role }
+            : profile,
+        ),
+      }));
+      await get().load();
+      return {};
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
   },
 
   createUser: async (input) => {
@@ -105,16 +106,21 @@ export const useProfiles = create<State>((set, get) => ({
   },
 
   setRole: async (userId, role) => {
-    const { error } = await db.rpc("admin_set_role", { _target: userId, _role: role });
-    if (error) return { error: error.message };
-    await get().load();
-    return {};
+    const profile = get().profiles.find((p) => p.user_id === userId);
+    if (!profile) return { error: "Usuário não encontrado." };
+    return get().upsertProfile({ ...profile, role });
   },
 
   setStatus: async (userId, status) => {
-    const { error } = await db.rpc("admin_set_status", { _target: userId, _status: status });
-    if (error) return { error: error.message };
-    await get().load();
-    return {};
+    try {
+      await adminSetUserStatus({ data: { userId, status } });
+      set((state) => ({
+        profiles: state.profiles.map((profile) => profile.user_id === userId ? { ...profile, status } : profile),
+      }));
+      await get().load();
+      return {};
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
   },
 }));
