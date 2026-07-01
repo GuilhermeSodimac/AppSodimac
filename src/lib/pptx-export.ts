@@ -129,7 +129,7 @@ export function exportPptx(vagas: Vaga[], textos: Record<string, string>) {
   // Pontos por vaga
   const pa = p.addSlide();
   pa.background = { color: "FFFFFF" };
-  slideTitle(pa, "Pontos de atenção por vaga");
+  slideTitle(pa, "Pontos Críticos / Atenção por vaga");
   vagas.forEach((v, i) => {
     if (i >= 4) return;
     const col = i % 2;
