@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { supabase } from "@/integrations/supabase/client";
 
-export type Role = "admin" | "editor" | "viewer";
+export type Role = "admin" | "editor" | "recrutador" | "viewer";
 
 type AuthState = {
   ready: boolean;
@@ -9,7 +9,8 @@ type AuthState = {
   email: string | null;
   role: Role;
   isAdmin: boolean;
-  isEditor: boolean; // true for admin OR editor (write capable)
+  isEditor: boolean; // write capable: admin OR editor
+  isRecruiter: boolean;
   init: () => Promise<void>;
   signInEmail: (email: string, password: string) => Promise<{ error?: string }>;
   signUpEmail: (email: string, password: string) => Promise<{ error?: string }>;
@@ -35,6 +36,7 @@ export const useAuth = create<AuthState>((set, get) => ({
   role: "viewer",
   isAdmin: false,
   isEditor: false,
+  isRecruiter: false,
 
   init: async () => {
     if (initialized) return;
@@ -50,7 +52,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         set({ userId: sess.user.id, email: sess.user.email ?? null });
         await get().refreshRole();
       } else {
-        set({ userId: null, email: null, role: "viewer", isAdmin: false, isEditor: false });
+        set({ userId: null, email: null, role: "viewer", isAdmin: false, isEditor: false, isRecruiter: false });
       }
     });
   },
@@ -62,16 +64,13 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   signUpEmail: async (email, password) => {
     const { error } = await supabase.auth.signUp({
-      email,
-      password,
+      email, password,
       options: { emailRedirectTo: window.location.origin },
     });
     return { error: error?.message };
   },
 
-  signOut: async () => {
-    await supabase.auth.signOut();
-  },
+  signOut: async () => { await supabase.auth.signOut(); },
 
   claimAdmin: async () => {
     const { data, error } = await db.rpc("claim_admin");
@@ -83,14 +82,23 @@ export const useAuth = create<AuthState>((set, get) => ({
   refreshRole: async () => {
     const { userId } = get();
     if (!userId) {
-      set({ role: "viewer", isAdmin: false, isEditor: false });
+      set({ role: "viewer", isAdmin: false, isEditor: false, isRecruiter: false });
       return;
     }
     const { data } = await db.from("user_roles").select("role").eq("user_id", userId);
     const roles = (data ?? []).map((r) => r.role);
     const isAdmin = roles.includes("admin");
     const isEditor = isAdmin || roles.includes("editor");
-    const role: Role = isAdmin ? "admin" : isEditor ? "editor" : "viewer";
-    set({ role, isAdmin, isEditor });
+    const isRecruiter = roles.includes("recrutador");
+    const role: Role = isAdmin ? "admin" : roles.includes("editor") ? "editor" : isRecruiter ? "recrutador" : "viewer";
+    set({ role, isAdmin, isEditor, isRecruiter });
   },
 }));
+
+/** Retorna true se o usuário pode editar a vaga informada (admin/editor sempre, recrutador só quando é o responsável). */
+export function canEditVaga(userId: string | null, role: Role, vagaResponsavelUserId?: string | null): boolean {
+  if (!userId) return false;
+  if (role === "admin" || role === "editor") return true;
+  if (role === "recrutador") return !!vagaResponsavelUserId && vagaResponsavelUserId === userId;
+  return false;
+}

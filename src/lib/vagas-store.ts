@@ -39,6 +39,7 @@ export type Vaga = {
   candidatos: Candidato[];
   overrides?: Overrides;
   ordem?: number;
+  responsavelUserId?: string | null;
 };
 
 const CFG_FIN: Cfg = {
@@ -126,6 +127,7 @@ type State = {
   loaded: boolean;
   setVagaMeta: (id: string, patch: Partial<Pick<Vaga, "nome" | "area" | "senioridade">>) => Promise<void>;
   setCfg: (id: string, patch: Partial<Cfg>) => Promise<void>;
+  setResponsavel: (id: string, userId: string | null, nome: string) => Promise<void>;
   setOverrides: (id: string, patch: Partial<Overrides>) => Promise<void>;
   addVaga: (v: Vaga) => Promise<void>;
   removeVaga: (id: string) => Promise<void>;
@@ -167,6 +169,7 @@ type Row = {
   candidatos: Candidato[];
   overrides: Overrides;
   ordem: number;
+  responsavel_user_id?: string | null;
 };
 
 function rowToVaga(r: Row): Vaga {
@@ -179,6 +182,7 @@ function rowToVaga(r: Row): Vaga {
     candidatos: Array.isArray(r.candidatos) ? r.candidatos : [],
     overrides: r.overrides ?? {},
     ordem: r.ordem ?? 0,
+    responsavelUserId: r.responsavel_user_id ?? null,
   };
 }
 
@@ -200,6 +204,14 @@ export const useVagasStore = create<State>((set, get) => ({
     await db.from("vagas").update({ cfg }).eq("id", id);
   },
 
+  setResponsavel: async (id, userId, nome) => {
+    const cur = get().vagas.find((v) => v.id === id);
+    if (!cur) return;
+    const cfg = { ...cur.cfg, responsavel: nome || cur.cfg.responsavel };
+    set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, cfg, responsavelUserId: userId } : v)) }));
+    await db.from("vagas").update({ cfg, responsavel_user_id: userId } as unknown as Record<string, unknown>).eq("id", id);
+  },
+
   setOverrides: async (id, patch) => {
     const cur = get().vagas.find((v) => v.id === id);
     if (!cur) return;
@@ -214,6 +226,7 @@ export const useVagasStore = create<State>((set, get) => ({
     await db.from("vagas").insert({
       id: v.id, nome: v.nome, area: v.area, senioridade: v.senioridade,
       cfg: v.cfg, candidatos: v.candidatos, overrides: v.overrides ?? {}, ordem,
+      responsavel_user_id: v.responsavelUserId ?? null,
     });
   },
 
@@ -257,8 +270,10 @@ export const useVagasStore = create<State>((set, get) => ({
     await db.from("vagas").upsert({
       id: merged.id, nome: merged.nome, area: merged.area, senioridade: merged.senioridade,
       cfg: merged.cfg, candidatos: merged.candidatos, overrides: merged.overrides ?? {}, ordem: merged.ordem ?? 0,
+      responsavel_user_id: merged.responsavelUserId ?? null,
     });
   },
+
 
   addCandidato: async (vagaId, c) => {
     const cur = get().vagas.find((v) => v.id === vagaId);

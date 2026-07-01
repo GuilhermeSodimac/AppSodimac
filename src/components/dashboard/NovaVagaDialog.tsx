@@ -5,13 +5,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { slugify, useVagasStore, type Criticidade, type Risco } from "@/lib/vagas-store";
+import { ResponsavelSelect } from "./ResponsavelSelect";
 
 export function NovaVagaDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const addVaga = useVagasStore((s) => s.addVaga);
   const vagas = useVagasStore((s) => s.vagas);
   const [f, setF] = useState({
     nome: "", area: "", senioridade: "",
-    solicitante: "", responsavel: "", modelo: "", localidade: "", prazo: "",
+    solicitante: "", responsavel: "", responsavelUserId: null as string | null,
+    modelo: "", localidade: "", prazo: "",
     proximoPasso: "", cenario: "", pontosAtencao: "",
     criticidade: "Média" as Criticidade, risco: "Moderado" as Risco,
   });
@@ -25,6 +27,7 @@ export function NovaVagaDialog({ open, onClose }: { open: boolean; onClose: () =
       nome: f.nome.trim(),
       area: f.area.trim() || "—",
       senioridade: f.senioridade.trim() || "—",
+      responsavelUserId: f.responsavelUserId,
       cfg: {
         cenario: f.cenario || "Cenário a ser preenchido.",
         criticidade: f.criticidade,
@@ -54,7 +57,13 @@ export function NovaVagaDialog({ open, onClose }: { open: boolean; onClose: () =
           <Field label="Área"><Input value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} /></Field>
           <Field label="Senioridade"><Input value={f.senioridade} onChange={(e) => setF({ ...f, senioridade: e.target.value })} /></Field>
           <Field label="Solicitante"><Input value={f.solicitante} onChange={(e) => setF({ ...f, solicitante: e.target.value })} /></Field>
-          <Field label="Responsável RH"><Input value={f.responsavel} onChange={(e) => setF({ ...f, responsavel: e.target.value })} /></Field>
+          <Field label="Responsável RH">
+            <ResponsavelSelect
+              userId={f.responsavelUserId}
+              fallbackName={f.responsavel}
+              onChange={({ userId, nome }) => setF({ ...f, responsavelUserId: userId, responsavel: nome })}
+            />
+          </Field>
           <Field label="Modelo"><Input value={f.modelo} onChange={(e) => setF({ ...f, modelo: e.target.value })} /></Field>
           <Field label="Localidade"><Input value={f.localidade} onChange={(e) => setF({ ...f, localidade: e.target.value })} /></Field>
           <Field label="Prazo"><Input value={f.prazo} onChange={(e) => setF({ ...f, prazo: e.target.value })} /></Field>
