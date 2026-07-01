@@ -1,12 +1,17 @@
-import { useMemo } from "react";
-import { Upload, Download, Pencil } from "lucide-react";
-import { contarPorStatus, ativos, descartados, estatPretensao, STATUS_COR } from "@/lib/vagas-data";
+import { useMemo, useState } from "react";
+import { Upload, Download, Pencil, Search, Plus, Trash2, X, ExternalLink } from "lucide-react";
+import {
+  contarPorStatus, ativos, descartados, estatPretensao,
+  contarNaoInformouMotivo, STATUS_COR, formatBRLCompact,
+} from "@/lib/vagas-data";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
-import { useFilters, RH_TODOS, listaResponsaveisDeProfiles, nomeResponsavel } from "@/lib/filter-store";
+import { useAuth } from "@/lib/auth-store";
+import { useFilters, RH_TODOS, listaResponsaveisDeProfiles, nomeResponsavel, normalizaResponsavel } from "@/lib/filter-store";
 import { useProfiles } from "@/lib/profiles-store";
 import { downloadTemplate } from "@/lib/xlsx-utils";
 import { EditableText } from "./primitives";
 import { Button } from "@/components/ui/button";
+import { NovaVagaDialog } from "./NovaVagaDialog";
 
 type Props = {
   vagas: Vaga[];
@@ -23,11 +28,9 @@ const TONE_HEX: Record<string, string> = {
 };
 
 function statusColor(status: string) {
-  const tone = STATUS_COR[status] ?? "muted";
-  return TONE_HEX[tone] ?? TONE_HEX.muted;
+  return TONE_HEX[STATUS_COR[status] ?? "muted"] ?? TONE_HEX.muted;
 }
 
-/** Bar per vaga: verde = ativos, cinza = sem retorno, vermelho = descartados/negativos. */
 function FunilBar({ vaga }: { vaga: Vaga }) {
   const total = Math.max(1, vaga.candidatos.length);
   const a = ativos(vaga.candidatos);
@@ -69,34 +72,75 @@ function KpiBox({ label, value, tone }: { label: string; value: React.ReactNode;
   );
 }
 
-function VagaCard({ vaga, onEdit }: { vaga: Vaga; onEdit?: () => void }) {
+function CritBadge({ v }: { v: string }) {
+  const map: Record<string, string> = {
+    "Crítica": "bg-danger/15 text-danger",
+    "Crítico": "bg-danger/15 text-danger",
+    "Alta": "bg-warn/15 text-[oklch(0.42_0.12_70)]",
+    "Alto": "bg-warn/15 text-[oklch(0.42_0.12_70)]",
+    "Média": "bg-info/15 text-info",
+    "Moderado": "bg-info/15 text-info",
+    "Baixa": "bg-success/15 text-success",
+    "Baixo": "bg-success/15 text-success",
+  };
+  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${map[v] ?? "bg-muted text-muted-foreground"}`}>{v}</span>;
+}
+
+function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void; canDelete?: boolean }) {
   const profiles = useProfiles((s) => s.profiles);
+  const removeVaga = useVagasStore((s) => s.removeVaga);
   const respNome = nomeResponsavel(vaga, profiles);
   const total = vaga.candidatos.length;
   const at = ativos(vaga.candidatos);
   const desc = descartados(vaga.candidatos);
   const pretensao = estatPretensao(vaga.candidatos);
   const statusList = contarPorStatus(vaga.candidatos);
+  const sr = vaga.candidatos.filter((c) => c.status === "Sem retorno").length;
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[10px] uppercase tracking-wider text-muted-foreground truncate">{respNome}</div>
+          <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-muted-foreground truncate">
+            <span className="truncate">{respNome}</span>
+            <span>·</span>
+            <span className="truncate">{vaga.area}</span>
+          </div>
           <h3 className="mt-0.5 text-lg font-semibold leading-tight truncate">{vaga.nome}</h3>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <CritBadge v={vaga.cfg.criticidade} />
+            <CritBadge v={vaga.cfg.risco} />
+          </div>
         </div>
-        {onEdit && (
-          <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={onEdit}>
-            <Pencil className="h-3 w-3 mr-1" /> Editar
-          </Button>
-        )}
+        <div className="flex items-center gap-1 shrink-0">
+          {onOpen && (
+            <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={onOpen}>
+              <ExternalLink className="h-3 w-3 mr-1" /> Abrir
+            </Button>
+          )}
+          {onOpen && (
+            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={onOpen} title="Editar">
+              <Pencil className="h-3.5 w-3.5" />
+            </Button>
+          )}
+          {canDelete && (
+            <Button
+              size="sm" variant="ghost"
+              className="h-7 w-7 p-0 text-danger hover:text-danger"
+              title="Excluir vaga"
+              onClick={() => { if (confirm(`Remover a vaga "${vaga.nome}"?`)) removeVaga(vaga.id); }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-4 gap-2">
-        <MiniKpi label="Publicação" value={vaga.cfg.prazo && vaga.cfg.prazo !== "Não informado" ? vaga.cfg.prazo : "—"} />
-        <MiniKpi label="SLA" value="—" />
         <MiniKpi label="Mapeado" value={total} />
-        <MiniKpi label={pretensao ? "Pretensão" : "Ativos"} value={pretensao ? `R$ ${(pretensao.mediana / 1000).toFixed(0)}k` : at} />
+        <MiniKpi label="Andam." value={at} />
+        <MiniKpi label="Sem ret." value={sr} />
+        <MiniKpi label="Pretensão" value={pretensao ? formatBRLCompact(pretensao.mediana) : "—"} />
       </div>
 
       <div>
@@ -107,28 +151,24 @@ function VagaCard({ vaga, onEdit }: { vaga: Vaga; onEdit?: () => void }) {
         <FunilBar vaga={vaga} />
       </div>
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-        {statusList.slice(0, 6).map((s) => (
-          <div key={s.status} className="flex items-center justify-between gap-2 min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="h-2 w-2 rounded-full shrink-0" style={{ background: statusColor(s.status) }} />
-              <span className="truncate text-foreground/85">{s.status}</span>
+      {statusList.length > 0 && (
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+          {statusList.slice(0, 6).map((s) => (
+            <div key={s.status} className="flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="h-2 w-2 rounded-full shrink-0" style={{ background: statusColor(s.status) }} />
+                <span className="truncate text-foreground/85">{s.status}</span>
+              </div>
+              <span className="tabular-nums font-medium text-foreground">{s.total}</span>
             </div>
-            <span className="tabular-nums font-medium text-foreground">{s.total}</span>
-          </div>
-        ))}
-      </div>
-
-      {vaga.cfg.pontosAtencao && (
-        <div>
-          <div className="text-[10px] uppercase tracking-wider text-danger font-semibold">Impacto</div>
-          <p className="mt-0.5 text-sm text-foreground/80 whitespace-pre-line line-clamp-3">{vaga.cfg.pontosAtencao}</p>
+          ))}
         </div>
       )}
-      {vaga.cfg.cenario && (
-        <div>
-          <div className="text-[10px] uppercase tracking-wider text-primary font-semibold">Cenário</div>
-          <p className="mt-0.5 text-sm text-foreground/80 whitespace-pre-line line-clamp-3">{vaga.cfg.cenario}</p>
+
+      {vaga.cfg.proximoPasso && (
+        <div className="border-t border-border pt-3">
+          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Próximo passo</div>
+          <p className="mt-0.5 text-sm text-foreground/80 line-clamp-2">{vaga.cfg.proximoPasso}</p>
         </div>
       )}
     </div>
@@ -137,19 +177,57 @@ function VagaCard({ vaga, onEdit }: { vaga: Vaga; onEdit?: () => void }) {
 
 export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
   const todasVagas = useVagasStore((s) => s.vagas);
+  const { isWriter, isRecruiter, isAdmin } = useAuth();
   const responsavel = useFilters((s) => s.responsavelRH);
   const setResponsavel = useFilters((s) => s.setResponsavelRH);
+  const modo = useFilters((s) => s.modoEdicao);
   const profiles = useProfiles((s) => s.profiles);
   const responsaveisAtivos = listaResponsaveisDeProfiles(profiles);
 
-  const totalCand = vagas.reduce((s, v) => s + v.candidatos.length, 0);
-  const totalAtivos = vagas.reduce((s, v) => s + ativos(v.candidatos), 0);
-  const totalDesc = vagas.reduce((s, v) => s + descartados(v.candidatos), 0);
-  const criticas = vagas.filter((v) => v.cfg.criticidade === "Crítica").length;
+  const [busca, setBusca] = useState("");
+  const [fCrit, setFCrit] = useState("todos");
+  const [fRisco, setFRisco] = useState("todos");
+  const [fArea, setFArea] = useState("todos");
+  const [openNova, setOpenNova] = useState(false);
+
+  const areas = useMemo(
+    () => Array.from(new Set(vagas.map((v) => v.area).filter(Boolean))).sort(),
+    [vagas],
+  );
+
+  const vagasFiltradas = useMemo(() => {
+    const term = busca.trim().toLowerCase();
+    return vagas.filter((v) => {
+      if (term) {
+        const hay = `${v.nome} ${v.area} ${normalizaResponsavel(v.cfg.responsavel)}`.toLowerCase();
+        if (!hay.includes(term)) return false;
+      }
+      if (fCrit !== "todos" && v.cfg.criticidade !== fCrit) return false;
+      if (fRisco !== "todos" && v.cfg.risco !== fRisco) return false;
+      if (fArea !== "todos" && v.area !== fArea) return false;
+      return true;
+    });
+  }, [vagas, busca, fCrit, fRisco, fArea]);
+
+  const anyFilter = busca !== "" || fCrit !== "todos" || fRisco !== "todos" || fArea !== "todos";
+  const clearFilters = () => { setBusca(""); setFCrit("todos"); setFRisco("todos"); setFArea("todos"); };
+
+  const totalCand = vagasFiltradas.reduce((s, v) => s + v.candidatos.length, 0);
+  const totalAtivos = vagasFiltradas.reduce((s, v) => s + ativos(v.candidatos), 0);
+  const totalDesc = vagasFiltradas.reduce((s, v) => s + descartados(v.candidatos), 0);
+  const totalSR = vagasFiltradas.reduce((s, v) => s + v.candidatos.filter((c) => c.status === "Sem retorno").length, 0);
+  const criticas = vagasFiltradas.filter((v) => v.cfg.criticidade === "Crítica").length;
+  const naoInformouMotivo = vagasFiltradas.reduce((s, v) => s + contarNaoInformouMotivo(v.candidatos), 0);
+
+  const allPretensoes = vagasFiltradas.flatMap((v) => v.candidatos.map((c) => c.pretensao).filter((n): n is number => typeof n === "number"));
+  const pretensaoMediana = allPretensoes.length
+    ? formatBRLCompact([...allPretensoes].sort((a, b) => a - b)[Math.floor(allPretensoes.length / 2)])
+    : "—";
+  const conversao = totalCand ? `${((totalAtivos / totalCand) * 100).toFixed(1)}%` : "—";
 
   const cargaPorRecrutador = useMemo(() => {
     const byUser = new Map<string, { nome: string; vagas: number; mapeados: number; andamento: number }>();
-    for (const v of vagas) {
+    for (const v of vagasFiltradas) {
       const nome = nomeResponsavel(v, profiles);
       const key = v.responsavelUserId ?? nome;
       const acc = byUser.get(key) ?? { nome, vagas: 0, mapeados: 0, andamento: 0 };
@@ -159,9 +237,11 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
       byUser.set(key, acc);
     }
     return Array.from(byUser.values()).sort((a, b) => b.mapeados - a.mapeados);
-  }, [vagas, profiles]);
+  }, [vagasFiltradas, profiles]);
 
   const maxCarga = Math.max(1, ...cargaPorRecrutador.map((c) => c.mapeados));
+
+  const canCreate = isWriter && modo;
 
   return (
     <div className="space-y-6">
@@ -170,114 +250,196 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="min-w-0 flex-1">
             <div className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <EditableText k="header.eyebrow" placeholder="Recursos Humanos · Recrutamento & Seleção" />
+              <EditableText k="gestao.header.eyebrow" placeholder="Recursos Humanos · Recrutamento & Seleção" />
             </div>
             <h1 className="mt-2 text-3xl md:text-4xl font-semibold text-foreground leading-tight">
-              <EditableText k="header.title" placeholder="Painel de Gestão de Vagas" />
+              <EditableText k="gestao.header.title" placeholder="Gestão de Vagas" />
             </h1>
             <p className="mt-2 text-sm text-muted-foreground max-w-3xl">
-              <EditableText k="header.subtitle" multiline placeholder="Visão consolidada das posições em aberto por recrutador — funil, SLA, pretensões e cenário de cada vaga." />
-              {" "}
-              Posição em <EditableText k="header.atualizacao" placeholder="—" />.
+              <EditableText k="gestao.header.subtitle" multiline placeholder="Painel operacional para acompanhamento, atualização e gestão das posições em andamento." />
             </p>
+            {isRecruiter && !isAdmin && (
+              <div className="mt-3 inline-flex items-center rounded-md bg-info/10 text-info px-3 py-1.5 text-xs">
+                Visualizando apenas as vagas em que você é Responsável RH.
+              </div>
+            )}
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button size="sm" onClick={onGoToImportacao} disabled={!onGoToImportacao}>
-                <Upload className="h-3.5 w-3.5 mr-1.5" /> Importar planilha
-              </Button>
+              {canCreate && (
+                <Button size="sm" onClick={() => setOpenNova(true)}>
+                  <Plus className="h-3.5 w-3.5 mr-1.5" /> Nova vaga
+                </Button>
+              )}
+              {isWriter && (
+                <Button size="sm" variant="outline" onClick={onGoToImportacao} disabled={!onGoToImportacao}>
+                  <Upload className="h-3.5 w-3.5 mr-1.5" /> Importar planilha
+                </Button>
+              )}
               <Button size="sm" variant="outline" onClick={() => downloadTemplate()}>
-                <Download className="h-3.5 w-3.5 mr-1.5" /> Baixar modelo (dados atuais)
+                <Download className="h-3.5 w-3.5 mr-1.5" /> Baixar modelo
               </Button>
             </div>
           </div>
 
-          {/* Recruiter filter pills */}
-          <div className="flex flex-wrap gap-1.5 justify-end">
-            <button
-              onClick={() => setResponsavel(RH_TODOS)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${responsavel === RH_TODOS ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/70 hover:bg-muted/70"}`}
-            >
-              Todos
-            </button>
-            {responsaveisAtivos.map((p) => {
-              const label = p.nome || p.email;
-              const active = responsavel === label;
-              return (
-                <button
-                  key={p.user_id}
-                  onClick={() => setResponsavel(label)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${active ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/70 hover:bg-muted/70"}`}
-                >
-                  {label.split(" ")[0]}
-                </button>
-              );
-            })}
-          </div>
+          {/* Recruiter filter pills — só admin/editor: recrutador vê apenas os seus */}
+          {!isRecruiter && (
+            <div className="flex flex-wrap gap-1.5 justify-end max-w-[420px]">
+              <button
+                onClick={() => setResponsavel(RH_TODOS)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${responsavel === RH_TODOS ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/70 hover:bg-muted/70"}`}
+              >
+                Todos
+              </button>
+              {responsaveisAtivos.map((p) => {
+                const label = p.nome || p.email;
+                const active = responsavel === label;
+                return (
+                  <button
+                    key={p.user_id}
+                    onClick={() => setResponsavel(label)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${active ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/70 hover:bg-muted/70"}`}
+                  >
+                    {label.split(" ")[0]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </header>
 
       {/* KPI row */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <KpiBox label="Vagas ativas" value={vagas.length} />
-        <KpiBox label="Total mapeado" value={totalCand} />
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
+        <KpiBox label="Total de vagas" value={vagasFiltradas.length} />
+        <KpiBox label="Vagas críticas" value={criticas} tone="danger" />
+        <KpiBox label="Mapeados" value={totalCand} />
         <KpiBox label="Em andamento" value={totalAtivos} tone="success" />
         <KpiBox label="Descartados" value={totalDesc} tone="danger" />
-        <KpiBox label="SLA médio (dias)" value="—" tone="warn" />
-        <KpiBox label="Vagas críticas (>40d)" value={criticas} tone="danger" />
+        <KpiBox label="Sem retorno" value={totalSR} tone="warn" />
+        <KpiBox label="Pretensão mediana" value={pretensaoMediana} tone="info" />
+        <KpiBox label="Conversão p/ entrev." value={conversao} tone="info" />
       </div>
 
-      {!vagas.length ? (
+      {naoInformouMotivo > 0 && (
+        <div className="text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">{naoInformouMotivo}</span> candidato(s) marcaram Sem interesse / Declinou <em>sem informar motivo</em>.
+        </div>
+      )}
+
+      {/* Filtros operacionais */}
+      <section className="rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex-1 min-w-[220px]">
+            <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Buscar vaga</label>
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+              <input
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Vaga, área ou responsável RH..."
+                className="w-full rounded-md border border-input bg-background pl-8 pr-2 py-1.5 text-sm outline-none focus:border-primary"
+              />
+            </div>
+          </div>
+          <FilterSelect label="Criticidade" value={fCrit} onChange={setFCrit} options={["todos", "Crítica", "Alta", "Média", "Baixa"]} />
+          <FilterSelect label="Risco" value={fRisco} onChange={setFRisco} options={["todos", "Crítico", "Alto", "Moderado", "Baixo"]} />
+          <FilterSelect label="Área" value={fArea} onChange={setFArea} options={["todos", ...areas]} />
+          {anyFilter && (
+            <Button size="sm" variant="ghost" onClick={clearFilters}>
+              <X className="h-3.5 w-3.5 mr-1" /> Limpar filtros
+            </Button>
+          )}
+          <div className="ml-auto text-xs text-muted-foreground tabular-nums">
+            {vagasFiltradas.length} de {todasVagas.length} vagas
+          </div>
+        </div>
+      </section>
+
+      {!vagasFiltradas.length ? (
         <div className="rounded-xl border border-border bg-card p-12 text-center">
-          <h3 className="text-lg font-semibold">Nenhuma vaga encontrada para este filtro</h3>
+          <h3 className="text-lg font-semibold">Nenhuma vaga encontrada</h3>
           <p className="text-sm text-muted-foreground mt-2">
-            {responsavel !== RH_TODOS ? "Nenhuma vaga encontrada para este responsável RH." : "Importe uma planilha ou cadastre uma vaga em Gestão de Vagas."}
+            {anyFilter
+              ? "Nenhuma vaga encontrada para os filtros aplicados."
+              : responsavel !== RH_TODOS
+                ? "Nenhuma vaga encontrada para este Responsável RH."
+                : "Importe uma planilha ou cadastre uma nova vaga para começar."}
           </p>
+          <div className="mt-4 flex justify-center gap-2">
+            {anyFilter && <Button size="sm" variant="outline" onClick={clearFilters}>Limpar filtros</Button>}
+            {canCreate && !anyFilter && (
+              <Button size="sm" onClick={() => setOpenNova(true)}>
+                <Plus className="h-3.5 w-3.5 mr-1.5" /> Criar nova vaga
+              </Button>
+            )}
+          </div>
         </div>
       ) : (
         <>
-          {/* Carga por recrutador */}
-          <section className="rounded-xl border border-border bg-card px-6 py-5">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-semibold">Carga por recrutador</h2>
-              <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Total mapeado · em andamento</div>
-            </div>
-            <div className="space-y-3.5">
-              {cargaPorRecrutador.map((c) => {
-                const pct = (c.mapeados / maxCarga) * 100;
-                return (
-                  <div key={c.nome} className="space-y-1">
-                    <div className="flex items-baseline justify-between text-sm">
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-medium">{c.nome}</span>
-                        <span className="text-xs text-muted-foreground">{c.vagas} vagas</span>
+          {/* Carga por recrutador — só admin/editor */}
+          {!isRecruiter && cargaPorRecrutador.length > 1 && (
+            <section className="rounded-xl border border-border bg-card px-6 py-5">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-sm font-semibold">Carga por recrutador</h2>
+                <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Total mapeado · em andamento</div>
+              </div>
+              <div className="space-y-3.5">
+                {cargaPorRecrutador.map((c) => {
+                  const pct = (c.mapeados / maxCarga) * 100;
+                  return (
+                    <div key={c.nome} className="space-y-1">
+                      <div className="flex items-baseline justify-between text-sm">
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-medium">{c.nome}</span>
+                          <span className="text-xs text-muted-foreground">{c.vagas} vagas</span>
+                        </div>
+                        <div className="text-sm">
+                          <span className="text-foreground">{c.mapeados}</span> <span className="text-muted-foreground">mapeados</span>
+                          <span className="text-muted-foreground"> · </span>
+                          <span className="text-success">{c.andamento} em andamento</span>
+                        </div>
                       </div>
-                      <div className="text-sm">
-                        <span className="text-foreground">{c.mapeados}</span> <span className="text-muted-foreground">mapeados</span>
-                        <span className="text-muted-foreground"> · </span>
-                        <span className="text-success">{c.andamento} em andamento</span>
+                      <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                        <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
-                    <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                      <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-              {!cargaPorRecrutador.length && <p className="text-sm text-muted-foreground">Sem dados.</p>}
-            </div>
-          </section>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           {/* Vagas grid */}
           <section>
-            <h2 className="text-base font-semibold mb-3">Vagas</h2>
-            <div className="text-xs text-muted-foreground mb-3">{vagas.length} de {todasVagas.length} vagas</div>
             <div className="grid md:grid-cols-2 gap-4">
-              {vagas.map((v) => (
-                <VagaCard key={v.id} vaga={v} onEdit={onOpenVaga ? () => onOpenVaga(v.id) : undefined} />
+              {vagasFiltradas.map((v) => (
+                <VagaCard
+                  key={v.id}
+                  vaga={v}
+                  onOpen={onOpenVaga ? () => onOpenVaga(v.id) : undefined}
+                  canDelete={isWriter && modo}
+                />
               ))}
             </div>
           </section>
         </>
       )}
+
+      <NovaVagaDialog open={openNova} onClose={() => setOpenNova(false)} />
+    </div>
+  );
+}
+
+function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {
+  return (
+    <div>
+      <label className="text-[10px] uppercase tracking-wider text-muted-foreground block">{label}</label>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="rounded-md border border-input bg-background px-2 py-1.5 text-sm outline-none"
+      >
+        {options.map((o) => <option key={o} value={o}>{o === "todos" ? "Todos" : o}</option>)}
+      </select>
     </div>
   );
 }
