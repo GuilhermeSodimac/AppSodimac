@@ -252,6 +252,8 @@ function candidatoToRow(v: Vaga, c: Candidato, extraCols: string[]): (string | n
     v.cfg?.solicitante ?? "",
     v.cfg?.criticidade ?? "",
     v.cfg?.risco ?? "",
+    v.cfg?.cenario ?? "",
+    v.cfg?.pontosAtencao ?? "",
     v.cfg?.proximoPasso ?? "",
     c.data_ultimo_retorno ?? c.data_abordagem ?? "",
   ];
