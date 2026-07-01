@@ -78,7 +78,7 @@ export function exportPptx(vagas: Vaga[], textos: Record<string, string>) {
       { l: "Mapeados", v: String(total) },
       { l: "Em andamento", v: String(a) },
       { l: "Descartados", v: String(d) },
-      { l: "Sem retorno", v: String(v.candidatos.filter((c) => c.status === "Sem retorno").length) },
+      { l: "Sem retorno", v: String(semRetorno(v.candidatos)) },
       { l: "Pretensão mediana", v: pret ? formatBRL(pret.mediana) : "—" },
     ];
     rowK.forEach((k, i) => {
