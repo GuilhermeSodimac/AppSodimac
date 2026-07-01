@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { supabase } from "@/integrations/supabase/client";
+import { adminClaimFirstUser } from "./admin.functions";
 
 export type Role = "admin" | "editor" | "recrutador" | "viewer";
 
@@ -73,10 +74,13 @@ export const useAuth = create<AuthState>((set, get) => ({
   signOut: async () => { await supabase.auth.signOut(); },
 
   claimAdmin: async () => {
-    const { data, error } = await db.rpc("claim_admin");
-    if (error) return false;
-    await get().refreshRole();
-    return Boolean(data);
+    try {
+      const result = await adminClaimFirstUser();
+      await get().refreshRole();
+      return Boolean(result.ok);
+    } catch {
+      return false;
+    }
   },
 
   refreshRole: async () => {

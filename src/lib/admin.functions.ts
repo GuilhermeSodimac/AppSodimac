@@ -48,6 +48,35 @@ export const adminCreateUser = createServerFn({ method: "POST" })
     return { ok: true, userId: uid };
   });
 
+export const adminClaimFirstUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: currentRoles, error: currentErr } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId);
+    if (currentErr) throw new Error(currentErr.message);
+    if ((currentRoles ?? []).some((r) => r.role === "admin")) return { ok: true };
+
+    const { data: existingAdmins, error: lookupErr } = await supabaseAdmin
+      .from("user_roles")
+      .select("id")
+      .eq("role", "admin")
+      .limit(1);
+    if (lookupErr) throw new Error(lookupErr.message);
+    if ((existingAdmins ?? []).length > 0) return { ok: false };
+
+    const { error: insertErr } = await supabaseAdmin
+      .from("user_roles")
+      .upsert([
+        { user_id: context.userId, role: "admin" },
+        { user_id: context.userId, role: "editor" },
+      ], { onConflict: "user_id,role" });
+    if (insertErr) throw new Error(insertErr.message);
+    return { ok: true };
+  });
+
 export const adminUpdateProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: {
