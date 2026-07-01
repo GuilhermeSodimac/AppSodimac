@@ -205,7 +205,9 @@ const TEMPLATE_HEADERS = [
   "Nome", "WhatsApp", "Link do Currículo/LinkedIn",
   "Vaga", "Status", "Motivo do Descarte", "Pretensão", "Observações",
   "Responsável RH", "Área", "Solicitante/Comprador",
-  "Criticidade", "Risco", "Próximo Passo", "Data de Atualização",
+  "Criticidade", "Risco",
+  "Cenário Atual", "Pontos Críticos / Atenção",
+  "Próximo Passo", "Data de Atualização",
 ];
 
 export function downloadTemplate() {
