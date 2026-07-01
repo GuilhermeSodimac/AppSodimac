@@ -130,6 +130,10 @@ type State = {
   addVaga: (v: Vaga) => Promise<void>;
   removeVaga: (id: string) => Promise<void>;
   upsertVagaFromImport: (id: string, data: Partial<Vaga> & { candidatos: Candidato[] }) => Promise<void>;
+  addCandidato: (vagaId: string, c: Candidato) => Promise<void>;
+  updateCandidato: (vagaId: string, candId: string, patch: Partial<Candidato>, userEmail?: string) => Promise<void>;
+  removeCandidato: (vagaId: string, candId: string) => Promise<void>;
+  appendCandidatosToVaga: (vagaId: string, novos: Candidato[]) => Promise<void>;
   setTexto: (key: string, value: string) => Promise<void>;
   resetAll: () => Promise<void>;
 };
