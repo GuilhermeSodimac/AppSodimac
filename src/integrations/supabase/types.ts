@@ -144,30 +144,18 @@ export type Database = {
         Args: { _status: string; _target: string }
         Returns: boolean
       }
-      admin_upsert_profile:
-        | {
-            Args: {
-              _cargo: string
-              _email: string
-              _nome: string
-              _responsavel_rh: string
-              _status: string
-              _target: string
-            }
-            Returns: boolean
-          }
-        | {
-            Args: {
-              _cargo: string
-              _email: string
-              _nome: string
-              _responsavel_rh: string
-              _role?: Database["public"]["Enums"]["app_role"]
-              _status: string
-              _target: string
-            }
-            Returns: boolean
-          }
+      admin_upsert_profile: {
+        Args: {
+          _cargo: string
+          _email: string
+          _nome: string
+          _responsavel_rh: string
+          _role?: Database["public"]["Enums"]["app_role"]
+          _status: string
+          _target: string
+        }
+        Returns: boolean
+      }
       claim_admin: { Args: never; Returns: boolean }
       claim_editor: { Args: never; Returns: boolean }
       has_role: {
