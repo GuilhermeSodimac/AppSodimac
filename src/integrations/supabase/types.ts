@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      auditoria: {
+        Row: {
+          acao: string
+          created_at: string
+          entidade: string
+          entidade_id: string | null
+          id: string
+          payload: Json
+          user_id: string | null
+          user_nome: string
+        }
+        Insert: {
+          acao: string
+          created_at?: string
+          entidade: string
+          entidade_id?: string | null
+          id?: string
+          payload?: Json
+          user_id?: string | null
+          user_nome?: string
+        }
+        Update: {
+          acao?: string
+          created_at?: string
+          entidade?: string
+          entidade_id?: string | null
+          id?: string
+          payload?: Json
+          user_id?: string | null
+          user_nome?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           cargo: string
@@ -42,6 +75,36 @@ export type Database = {
           nome?: string
           responsavel_rh?: string
           status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      saved_filters: {
+        Row: {
+          created_at: string
+          escopo: string
+          id: string
+          nome: string
+          payload: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          escopo: string
+          id?: string
+          nome: string
+          payload?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          escopo?: string
+          id?: string
+          nome?: string
+          payload?: Json
           updated_at?: string
           user_id?: string
         }
@@ -86,45 +149,145 @@ export type Database = {
         }
         Relationships: []
       }
+      vaga_access: {
+        Row: {
+          created_at: string
+          id: string
+          papel: string
+          user_id: string
+          vaga_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          papel: string
+          user_id: string
+          vaga_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          papel?: string
+          user_id?: string
+          vaga_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vaga_access_vaga_id_fkey"
+            columns: ["vaga_id"]
+            isOneToOne: false
+            referencedRelation: "vagas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vaga_historico: {
+        Row: {
+          created_at: string
+          descricao: string
+          id: string
+          payload: Json
+          tipo: string
+          user_id: string | null
+          user_nome: string
+          vaga_id: string
+        }
+        Insert: {
+          created_at?: string
+          descricao?: string
+          id?: string
+          payload?: Json
+          tipo: string
+          user_id?: string | null
+          user_nome?: string
+          vaga_id: string
+        }
+        Update: {
+          created_at?: string
+          descricao?: string
+          id?: string
+          payload?: Json
+          tipo?: string
+          user_id?: string | null
+          user_nome?: string
+          vaga_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vaga_historico_vaga_id_fkey"
+            columns: ["vaga_id"]
+            isOneToOne: false
+            referencedRelation: "vagas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vagas: {
         Row: {
           area: string
           candidatos: Json
           cfg: Json
           created_at: string
+          data_abertura: string | null
+          data_envio_shortlist: string | null
+          data_fechamento: string | null
+          data_prevista_shortlist: string | null
+          favorita: boolean
           id: string
+          motivo_fechamento: string | null
           nome: string
           ordem: number
           overrides: Json
+          pinned: boolean
           responsavel_user_id: string | null
           senioridade: string
+          status_vaga: string
           updated_at: string
+          visibilidade: string
         }
         Insert: {
           area?: string
           candidatos?: Json
           cfg?: Json
           created_at?: string
+          data_abertura?: string | null
+          data_envio_shortlist?: string | null
+          data_fechamento?: string | null
+          data_prevista_shortlist?: string | null
+          favorita?: boolean
           id: string
+          motivo_fechamento?: string | null
           nome: string
           ordem?: number
           overrides?: Json
+          pinned?: boolean
           responsavel_user_id?: string | null
           senioridade?: string
+          status_vaga?: string
           updated_at?: string
+          visibilidade?: string
         }
         Update: {
           area?: string
           candidatos?: Json
           cfg?: Json
           created_at?: string
+          data_abertura?: string | null
+          data_envio_shortlist?: string | null
+          data_fechamento?: string | null
+          data_prevista_shortlist?: string | null
+          favorita?: boolean
           id?: string
+          motivo_fechamento?: string | null
           nome?: string
           ordem?: number
           overrides?: Json
+          pinned?: boolean
           responsavel_user_id?: string | null
           senioridade?: string
+          status_vaga?: string
           updated_at?: string
+          visibilidade?: string
         }
         Relationships: []
       }
