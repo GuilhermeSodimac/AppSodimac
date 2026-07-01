@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { NovaVagaDialog } from "./NovaVagaDialog";
 
 export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: string) => void }) {
-  const isEditor = useAuth((s) => s.isEditor);
+  const isWriter = useAuth((s) => s.isWriter);
   const modo = useFilters((s) => s.modoEdicao);
   const removeVaga = useVagasStore((s) => s.removeVaga);
   const [busca, setBusca] = useState("");

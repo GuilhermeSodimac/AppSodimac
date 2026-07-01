@@ -94,9 +94,9 @@ export function Funnel({ data }: { data: { label: string; value: number }[] }) {
 export function EditableField({
   value, onChange, multiline = false, className = "", placeholder,
 }: { value: string; onChange?: (v: string) => void; multiline?: boolean; className?: string; placeholder?: string }) {
-  const isEditor = useAuth((s) => s.isEditor);
+  const isWriter = useAuth((s) => s.isWriter);
   const modo = useFilters((s) => s.modoEdicao);
-  const canEdit = Boolean(onChange) && isEditor && modo;
+  const canEdit = Boolean(onChange) && isWriter && modo;
 
   const [local, setLocal] = useState(value);
   const editingRef = useRef(false);

@@ -19,9 +19,11 @@ type SortKey = "nome" | "status" | "pretensao" | "responsavel_rh";
 
 export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
   const { addCandidato, updateCandidato, removeCandidato, appendCandidatosToVaga } = useVagasStore();
-  const { isEditor, isAdmin, email } = useAuth();
+  const { isWriter, isAdmin, isRecruiter, userId, email } = useAuth();
   const modo = useFilters((s) => s.modoEdicao);
-  const canWrite = isEditor && modo;
+  // Recrutador só pode escrever se for responsável pela vaga
+  const ownsVaga = !isRecruiter || (!!vaga.responsavelUserId && vaga.responsavelUserId === userId);
+  const canWrite = isWriter && modo && ownsVaga;
   const { statusOptionsFor, motivoOptionsFor, ensureStatus, ensureMotivos, detectNewStatus, detectNewMotivos } = useLists();
 
   const fileRef = useRef<HTMLInputElement>(null);
