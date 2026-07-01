@@ -37,7 +37,7 @@ const SYNONYMS: Record<string, keyof Candidato | "__vaga" | "__area" | "__senior
   "motivo": "motivo", "motivo de descarte": "motivo", "motivo descarte": "motivo",
 };
 
-const CORE_KEYS = new Set(CORE_COLUMNS.map((c) => c.key as string));
+
 
 function normHeader(h: string) {
   return h.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
