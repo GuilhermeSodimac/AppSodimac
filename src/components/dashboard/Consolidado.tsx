@@ -265,22 +265,22 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
 
   const maxCarga = Math.max(1, ...cargaPorRecrutador.map((c) => c.mapeados));
 
-  const canCreate = isWriter && modo;
+  const canCreate = isWriter;
 
   return (
     <div className="space-y-6">
-      {/* Header — Executivo Consultivo */}
+      {/* Header — Executivo Consultivo (não editável) */}
       <header className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="grid gap-6 px-6 py-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:px-8 md:py-7">
           <div className="min-w-0">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              <EditableText k="gestao.header.eyebrow" placeholder="Recursos Humanos · Recrutamento e Seleção" />
+              Recursos Humanos · Recrutamento e Seleção
             </div>
             <h1 className="mt-2 text-3xl md:text-4xl font-bold text-foreground leading-tight tracking-tight">
-              <EditableText k="gestao.header.title" placeholder="Gestão de Vagas" />
+              Gestão de Vagas
             </h1>
             <p className="mt-2 text-sm text-muted-foreground leading-relaxed max-w-3xl">
-              <EditableText k="gestao.header.subtitle" multiline placeholder="Painel operacional para acompanhamento, atualização e gestão das posições em andamento." />
+              Painel operacional para acompanhamento, atualização e gestão das posições em andamento.
             </p>
             {isRecruiter && !isAdmin && (
               <div className="mt-3 inline-flex items-center rounded-md bg-info/10 text-info px-3 py-1.5 text-xs font-medium">
@@ -303,6 +303,7 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
               </Button>
             </div>
           </div>
+
 
           {/* Recruiter filter pills — só admin/editor */}
           {!isRecruiter && (
