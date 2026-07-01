@@ -12,6 +12,8 @@ type AuthState = {
   isAdmin: boolean;
   isEditor: boolean; // write capable: admin OR editor
   isRecruiter: boolean;
+  /** Pode escrever em algum lugar do app (admin/editor globalmente, recrutador nas próprias vagas). */
+  isWriter: boolean;
   init: () => Promise<void>;
   signInEmail: (email: string, password: string) => Promise<{ error?: string }>;
   signUpEmail: (email: string, password: string) => Promise<{ error?: string }>;
