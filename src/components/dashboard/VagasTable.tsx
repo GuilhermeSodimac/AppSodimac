@@ -81,7 +81,7 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
           <tbody>
             {filtered.map((v) => {
               const pret = estatPretensao(v.candidatos);
-              const sr = v.candidatos.filter((c) => c.status === "Sem retorno").length;
+              const sr = semRetorno(v.candidatos);
               return (
                 <tr key={v.id} className="border-t hover:bg-muted/30 cursor-pointer" onClick={() => onOpen(v.id)}>
                   <td className="px-4 py-3 font-medium">{v.nome}</td>
