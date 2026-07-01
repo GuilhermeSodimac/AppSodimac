@@ -48,6 +48,37 @@ export const adminCreateUser = createServerFn({ method: "POST" })
     return { ok: true, userId: uid };
   });
 
+export const adminUpdateProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: {
+    user_id: string; email: string; nome: string; cargo?: string;
+    responsavel_rh?: string; role: Role; status: "ativo" | "inativo";
+  }) => data)
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    if (!data.user_id || !data.email) throw new Error("Usuário e email são obrigatórios.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { error: authErr } = await supabaseAdmin.auth.admin.updateUserById(data.user_id, {
+      user_metadata: { nome: data.nome ?? "" },
+      email_confirm: true,
+    } as { user_metadata: { nome: string }; email_confirm: boolean });
+    if (authErr) throw new Error(authErr.message);
+
+    const admin = supabaseAdmin as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }> };
+    const { error: profErr } = await admin.rpc("admin_upsert_profile", {
+      _target: data.user_id,
+      _email: data.email,
+      _nome: data.nome ?? "",
+      _cargo: data.cargo ?? "",
+      _responsavel_rh: data.responsavel_rh ?? "",
+      _status: data.status,
+      _role: data.role,
+    });
+    if (profErr) throw new Error(profErr.message);
+    return { ok: true };
+  });
+
 export const adminUpdateUserPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { userId: string; newPassword: string }) => data)
@@ -57,7 +88,10 @@ export const adminUpdateUserPassword = createServerFn({ method: "POST" })
       throw new Error("A senha precisa ter pelo menos 6 caracteres.");
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: data.newPassword });
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, {
+      password: data.newPassword,
+      email_confirm: true,
+    } as { password: string; email_confirm: boolean });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
