@@ -4,6 +4,7 @@ import {
   estatPretensao, ativos, descartados, formatBRL, formatBRLCompact,
 } from "@/lib/vagas-data";
 import { useVagasStore, type Vaga, type Criticidade, type Risco, type ChartRow } from "@/lib/vagas-store";
+import { useAuth } from "@/lib/auth-store";
 import { Kpi, Funnel, BarChart, EditableField, Section } from "./primitives";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -12,6 +13,8 @@ import { BaseMapeamento } from "./BaseMapeamento";
 import { ResponsavelSelect } from "./ResponsavelSelect";
 
 export function VagaDetail({ vaga }: { vaga: Vaga }) {
+  const { isRecruiter, isAdmin } = useAuth();
+  const lockResponsavel = isRecruiter && !isAdmin;
   const setCfg = useVagasStore((s) => s.setCfg);
   const setMeta = useVagasStore((s) => s.setVagaMeta);
   const setResponsavel = useVagasStore((s) => s.setResponsavel);
