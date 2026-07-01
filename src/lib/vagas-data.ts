@@ -411,3 +411,19 @@ export function descartados(cs: Candidato[]) {
 export function formatBRL(v: number) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 }
+
+/**
+ * Formato compacto para valores altos, evitando overflow em cards.
+ *  > 999.999 → "R$ 1,2 mi"   |   > 99.999 → "R$ 120 mil"   |   resto → "R$ 29.000"
+ */
+export function formatBRLCompact(v: number) {
+  if (v > 999_999) {
+    const mi = v / 1_000_000;
+    return `R$ ${mi.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 1 })} mi`;
+  }
+  if (v > 99_999) {
+    const mil = Math.round(v / 1_000);
+    return `R$ ${mil.toLocaleString("pt-BR")} mil`;
+  }
+  return formatBRL(v);
+}
