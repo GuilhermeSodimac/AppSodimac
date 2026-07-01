@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   FUNIL_ORDEM, contarPorStatus, contarPorMotivo,
-  estatPretensao, ativos, descartados, formatBRL,
+  estatPretensao, ativos, descartados, formatBRL, formatBRLCompact,
 } from "@/lib/vagas-data";
 import { useVagasStore, type Vaga, type Criticidade, type Risco, type ChartRow } from "@/lib/vagas-store";
 import { Kpi, Funnel, BarChart, EditableField, Section } from "./primitives";
