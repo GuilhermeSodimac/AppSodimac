@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -51,10 +51,21 @@ export function CardEditDialog({
 }
 
 export function FieldRow({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+  const [local, setLocal] = useState(value);
+  const editingRef = useRef(false);
+  useEffect(() => { if (!editingRef.current) setLocal(value); }, [value]);
+  const commit = () => { editingRef.current = false; if (local !== value) onChange(local); };
   return (
     <div className="space-y-1">
       <Label className="text-xs">{label}</Label>
-      <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+      <Input
+        value={local}
+        placeholder={placeholder}
+        onFocus={() => { editingRef.current = true; }}
+        onChange={(e) => setLocal(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLElement).blur(); if (e.key === "Escape") { setLocal(value); editingRef.current = false; (e.target as HTMLElement).blur(); } }}
+      />
     </div>
   );
 }

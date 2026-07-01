@@ -352,10 +352,18 @@ export async function initSync() {
         const row = payload.new as Row;
         useVagasStore.setState((s) => {
           const idx = s.vagas.findIndex((v) => v.id === row.id);
-          const v = rowToVaga(row);
+          const incoming = rowToVaga(row);
+          const existing = idx >= 0 ? s.vagas[idx] : null;
+          // Preserve local candidatos if the realtime payload arrived with an empty/missing
+          // candidatos array but we already have data locally. Supabase's realtime jsonb
+          // payload can be truncated or lag, and the update({cfg}) call only touches cfg —
+          // we should never zero out candidates because of a metadata edit.
+          if (existing && existing.candidatos.length > incoming.candidatos.length) {
+            incoming.candidatos = existing.candidatos;
+          }
           const copy = [...s.vagas];
-          if (idx >= 0) copy[idx] = v;
-          else copy.push(v);
+          if (idx >= 0) copy[idx] = incoming;
+          else copy.push(incoming);
           copy.sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
           return { vagas: copy };
         });
