@@ -109,7 +109,7 @@ export const SEED_TEXTOS: Record<string, string> = {
   "header.subtitle": "Dashboard executivo de mapeamento de vagas — editável.",
   "header.atualizacao": "30 / Jun / 2026",
   "header.responsavel": "Equipe de R&S",
-  "plano.title": "Plano de Ação e Pontos de Atenção",
+  "plano.title": "Plano de Ação e Pontos Críticos / Atenção",
   "plano.intro":
     "Consolidação dos riscos, dependências e ações recomendadas para destravar o fechamento das vagas estratégicas.",
   "plano.recomendacoes": [
