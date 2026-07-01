@@ -59,7 +59,7 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
 
   const filtrados = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    const min = fPretMin ? Number(fPretMin) : 0;
+    const hasPret = fPretMin != null || fPretMax != null;
     let arr = vaga.candidatos.filter((c) => {
       if (q) {
         const hay = [c.nome, c.telefone, c.linkedin, c.observacoes, c.email].join(" ").toLowerCase();
@@ -67,7 +67,11 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
       }
       if (fStatus && c.status !== fStatus) return false;
       if (fResp && c.responsavel_rh !== fResp) return false;
-      if (min && (!c.pretensao || c.pretensao < min)) return false;
+      if (hasPret) {
+        if (c.pretensao == null || !Number.isFinite(c.pretensao)) return false;
+        if (fPretMin != null && c.pretensao < fPretMin) return false;
+        if (fPretMax != null && c.pretensao > fPretMax) return false;
+      }
       return true;
     });
     arr = [...arr].sort((a, b) => {
@@ -77,7 +81,7 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
       return sort.dir === "asc" ? String(va).localeCompare(String(vb), "pt-BR") : String(vb).localeCompare(String(va), "pt-BR");
     });
     return arr;
-  }, [vaga.candidatos, busca, fStatus, fResp, fPretMin, sort]);
+  }, [vaga.candidatos, busca, fStatus, fResp, fPretMin, fPretMax, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtrados.length / pageSize));
   const pageData = filtrados.slice(page * pageSize, page * pageSize + pageSize);
