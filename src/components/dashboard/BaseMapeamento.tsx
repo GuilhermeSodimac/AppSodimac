@@ -4,22 +4,25 @@ import { newCandidatoId } from "@/lib/vagas-data";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useAuth } from "@/lib/auth-store";
 import { useFilters } from "@/lib/filter-store";
-import { STATUS_OPTIONS, STATUS_COLOR, detectDuplicates } from "@/lib/candidato-schema";
+import { STATUS_COLOR, detectDuplicates } from "@/lib/candidato-schema";
+import { useLists, isDiscardStatus } from "@/lib/lists-store";
 import { parseXlsxForVaga, exportVagaBase } from "@/lib/xlsx-utils";
 import { CandidatoDialog } from "./CandidatoDialog";
+import { NewOptionsDialog } from "./NewOptionsDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Plus, Upload, Download, Search, Pencil, Trash2, Users, ExternalLink, MessageCircle } from "lucide-react";
+import { Plus, Upload, Download, Search, Pencil, Trash2, Users, ExternalLink, MessageCircle, AlertCircle } from "lucide-react";
 
 type SortKey = "nome" | "status" | "pretensao" | "responsavel_rh";
 
 export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
   const { addCandidato, updateCandidato, removeCandidato, appendCandidatosToVaga } = useVagasStore();
-  const { isEditor, email } = useAuth();
+  const { isEditor, isAdmin, email } = useAuth();
   const modo = useFilters((s) => s.modoEdicao);
   const canWrite = isEditor && modo;
+  const { statusOptionsFor, motivoOptionsFor, ensureStatus, ensureMotivos, detectNewStatus, detectNewMotivos } = useLists();
 
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -34,6 +37,12 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
   const [dlgOpen, setDlgOpen] = useState<null | { mode: "add" | "edit"; c?: Candidato }>(null);
   const [obsOpen, setObsOpen] = useState<null | Candidato>(null);
   const [importPreview, setImportPreview] = useState<null | { candidatos: Candidato[]; novos: number; duplicados: number }>(null);
+  const [novosDialog, setNovosDialog] = useState<null | { novosStatus: string[]; novosMotivos: string[] }>(null);
+
+  const usedStatus = useMemo(() => Array.from(new Set(vaga.candidatos.map((c) => c.status).filter(Boolean))) as string[], [vaga.candidatos]);
+  const usedMotivos = useMemo(() => Array.from(new Set(vaga.candidatos.map((c) => c.motivo).filter(Boolean))) as string[], [vaga.candidatos]);
+  const statusOptions = useMemo(() => statusOptionsFor(usedStatus), [statusOptionsFor, usedStatus]);
+  const motivoOptions = useMemo(() => motivoOptionsFor(usedMotivos), [motivoOptionsFor, usedMotivos]);
 
   const responsaveis = useMemo(
     () => Array.from(new Set(vaga.candidatos.map((c) => c.responsavel_rh).filter(Boolean))) as string[],
@@ -88,8 +97,26 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
     let toAdd = importPreview.candidatos;
     if (mode === "skip-dup") toAdd = toAdd.filter((c) => !detectDuplicates(vaga.candidatos, c).length);
     toAdd = toAdd.map((c) => ({ ...c, id: c.id ?? newCandidatoId() }));
+
+    // Detecta novos status/motivos que apareceram na planilha
+    const novosStatus = detectNewStatus(toAdd.map((c) => c.status).filter(Boolean) as string[]);
+    const novosMotivos = detectNewMotivos(toAdd.map((c) => c.motivo).filter(Boolean) as string[]);
+
     await appendCandidatosToVaga(vaga.id, toAdd);
     setImportPreview(null);
+
+    if (isAdmin && (novosStatus.length || novosMotivos.length)) {
+      setNovosDialog({ novosStatus, novosMotivos });
+    }
+  }
+
+  async function decideNovos(action: "add" | "keep" | "ignore") {
+    if (!novosDialog) return;
+    if (action === "add") {
+      await ensureStatus(novosDialog.novosStatus);
+      await ensureMotivos(novosDialog.novosMotivos);
+    }
+    setNovosDialog(null);
   }
 
   const patch = (c: Candidato, p: Partial<Candidato>) => c.id && updateCandidato(vaga.id, c.id, p, email ?? undefined);
@@ -129,7 +156,7 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
           <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input className="pl-8" placeholder="Buscar por nome, WhatsApp, LinkedIn ou observações…" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(0); }} />
         </div>
-        <FilterSel value={fStatus} onChange={(v) => { setFStatus(v); setPage(0); }} placeholder="Status" options={STATUS_OPTIONS} />
+        <FilterSel value={fStatus} onChange={(v) => { setFStatus(v); setPage(0); }} placeholder="Status" options={statusOptions} />
         <FilterSel value={fResp} onChange={(v) => { setFResp(v); setPage(0); }} placeholder="Responsável" options={responsaveis} />
         <Input placeholder="Pretensão mín. (R$)" type="number" value={fPretMin} onChange={(e) => { setFPretMin(e.target.value); setPage(0); }} />
       </div>
@@ -156,6 +183,7 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
                   <th className="px-3 py-2">WhatsApp</th>
                   <th className="px-3 py-2">Currículo / LinkedIn</th>
                   <Th onClick={() => toggleSort("status")}>Status</Th>
+                  <th className="px-3 py-2">Motivo do Descarte</th>
                   <Th onClick={() => toggleSort("pretensao")} className="text-right">Pretensão</Th>
                   <th className="px-3 py-2">Observações</th>
                   <th className="px-3 py-2 w-20 text-right">Ações</th>
@@ -183,11 +211,19 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
                     </td>
                     <td className="px-3 py-2">
                       {canWrite ? (
-                        <InlineSelect value={c.status} options={STATUS_OPTIONS}
-                          onChange={(v) => patch(c, { status: v, statusOriginal: v })} />
+                        <InlineSelect value={c.status} options={statusOptions}
+                          onChange={(v) => patch(c, { status: v, statusOriginal: v, ...(isDiscardStatus(v) ? {} : { motivo: undefined }) })} />
                       ) : (
                         <StatusChip status={c.status} />
                       )}
+                    </td>
+                    <td className={`px-3 py-2 min-w-[200px] ${isDiscardStatus(c.status) ? "bg-warn/5 border-l-2 border-warn" : ""}`}>
+                      <MotivoCell
+                        c={c}
+                        options={motivoOptions}
+                        canWrite={!!canWrite}
+                        onChange={(v) => patch(c, { motivo: v })}
+                      />
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {canWrite ? (
@@ -283,6 +319,12 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <NewOptionsDialog
+        open={!!novosDialog}
+        payload={novosDialog ?? { novosStatus: [], novosMotivos: [] }}
+        onDecide={decideNovos}
+      />
     </div>
   );
 }
@@ -291,6 +333,32 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
 
 function Th({ children, onClick, className = "" }: { children: React.ReactNode; onClick?: () => void; className?: string }) {
   return <th className={`px-3 py-2 select-none ${onClick ? "cursor-pointer hover:text-foreground" : ""} ${className}`} onClick={onClick}>{children}</th>;
+}
+
+function MotivoCell({ c, options, canWrite, onChange }: { c: Candidato; options: string[]; canWrite: boolean; onChange: (v: string) => void }) {
+  const isDiscard = isDiscardStatus(c.status);
+  if (!isDiscard) {
+    if (c.motivo) {
+      // Preserva motivo antigo mesmo se o status não for mais de descarte
+      return <span className="text-xs text-muted-foreground italic">{c.motivo}</span>;
+    }
+    return <span className="text-xs text-muted-foreground/60">—</span>;
+  }
+  if (!canWrite) {
+    return c.motivo
+      ? <span className="inline-flex items-center gap-1 text-xs text-warn"><AlertCircle className="h-3 w-3" />{c.motivo}</span>
+      : <span className="text-xs text-warn/80 italic">Preencher motivo</span>;
+  }
+  return (
+    <select
+      value={c.motivo ?? ""}
+      onChange={(e) => onChange(e.target.value)}
+      className="w-full rounded-md border border-warn/40 bg-warn/5 focus:border-warn px-2 py-1 text-xs outline-none"
+    >
+      <option value="">— selecionar motivo —</option>
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+    </select>
+  );
 }
 
 function StatusChip({ status }: { status: string }) {

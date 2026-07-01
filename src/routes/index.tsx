@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { initSync, useVagasStore } from "@/lib/vagas-store";
+import { initListsFromTextos } from "@/lib/lists-store";
 import { useAuth } from "@/lib/auth-store";
 import { useFilters, filtraVagasPorResponsavel } from "@/lib/filter-store";
 import { useProfiles } from "@/lib/profiles-store";
@@ -9,6 +10,7 @@ import { VagaDetail } from "@/components/dashboard/VagaDetail";
 import { PlanoAcao } from "@/components/dashboard/PlanoAcao";
 import { VagasTable } from "@/components/dashboard/VagasTable";
 import { AdminUsers } from "@/components/dashboard/AdminUsers";
+import { Configuracoes } from "@/components/dashboard/Configuracoes";
 import { ImportacaoPage } from "@/components/dashboard/ImportacaoPage";
 import { AppSidebar, type ViewKey } from "@/components/dashboard/AppSidebar";
 import { GlobalFilters } from "@/components/dashboard/GlobalFilters";
@@ -47,6 +49,8 @@ function Page() {
     if (!profilesLoaded) loadProfiles();
   }, [ready, userId, navigate, profilesLoaded, loadProfiles]);
 
+  useEffect(() => { if (loaded) initListsFromTextos(); }, [loaded]);
+
   const vagasFiltradas = useMemo(() => filtraVagasPorResponsavel(vagas, responsavel), [vagas, responsavel]);
 
   if (!ready || !userId || !loaded) {
@@ -75,6 +79,7 @@ function Page() {
           {view.kind === "plano" && <PlanoAcao vagas={vagasFiltradas} />}
           {view.kind === "importacao" && <ImportacaoPage vagasFiltradas={vagasFiltradas} />}
           {view.kind === "admin" && <AdminUsers />}
+          {view.kind === "config" && <Configuracoes />}
           {view.kind === "vaga" && (vagaAtiva
             ? <VagaDetail key={vagaAtiva.id} vaga={vagaAtiva} />
             : <div className="card-elev p-10 text-center text-sm text-muted-foreground">Vaga não encontrada — pode ter sido removida ou está fora do filtro atual.</div>
