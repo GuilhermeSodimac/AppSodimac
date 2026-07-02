@@ -1,10 +1,9 @@
 import PptxGenJS from "pptxgenjs";
-import { ativos, contarPorMotivo, contarPorStatus, descartados, semRetorno, estatPretensao, formatBRL, calcComparativoSalarial, slaCloseStatus, diasAbertoDe, diasRestantes } from "./vagas-data";
+import { ativos, descartados, semRetorno, estatPretensao, formatBRL, calcComparativoSalarial, slaCloseStatus, diasAbertoDe, diasRestantes } from "./vagas-data";
 import type { Vaga } from "./vagas-store";
 
 const NAVY = "1E2761";
 const NAVY_DARK = "0F1A47";
-const ACCENT = "4A90E2";
 const LIGHT = "F4F6FA";
 const TEXT = "1F2937";
 const MUTED = "6B7280";
