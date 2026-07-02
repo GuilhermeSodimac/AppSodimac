@@ -269,8 +269,7 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
         </div>
         <FieldRow label="Modelo" value={cfg.modelo} onChange={(v) => setCfg(vaga.id, { modelo: v })} />
         <FieldRow label="Localidade" value={cfg.localidade} onChange={(v) => setCfg(vaga.id, { localidade: v })} />
-        <FieldRow label="Prazo" value={cfg.prazo} onChange={(v) => setCfg(vaga.id, { prazo: v })} />
-        <FieldRow label="Próximo passo" value={cfg.proximoPasso} onChange={(v) => setCfg(vaga.id, { proximoPasso: v })} />
+        <FieldRow label="Gestor imediato" value={cfg.gestor ?? ""} onChange={(v) => setCfg(vaga.id, { gestor: v })} />
       </CardEditDialog>
 
       <CardEditDialog open={openKpis} onOpenChange={setOpenKpis} title="Editar indicadores"
