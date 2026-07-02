@@ -396,52 +396,40 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
       <CardEditDialog
         open={openHeader}
         onOpenChange={setOpenHeader}
-        title="Editar reporte individual"
+        title="Editar informações da vaga"
         onSave={() => {}}
       >
-        <FieldRow
-          label="Nome da vaga"
-          value={vaga.nome}
-          onChange={(v) => setMeta(vaga.id, { nome: v })}
-        />
+        <SectionTitle>Dados gerais</SectionTitle>
+        <FieldRow label="Nome da vaga" value={vaga.nome} onChange={(v) => setMeta(vaga.id, { nome: v })} />
         <FieldRow label="Área" value={vaga.area} onChange={(v) => setMeta(vaga.id, { area: v })} />
-        <FieldRow
-          label="Senioridade"
-          value={vaga.senioridade}
-          onChange={(v) => setMeta(vaga.id, { senioridade: v })}
-        />
-        <FieldRow
-          label="Solicitante"
-          value={cfg.solicitante}
-          onChange={(v) => setCfg(vaga.id, { solicitante: v })}
-        />
+        <FieldRow label="Senioridade" value={vaga.senioridade} onChange={(v) => setMeta(vaga.id, { senioridade: v })} />
+        <FieldRow label="Diretoria" value={cfg.diretoria ?? ""} onChange={(v) => setCfg(vaga.id, { diretoria: v })} />
+        <FieldRow label="Localidade" value={cfg.localidade} onChange={(v) => setCfg(vaga.id, { localidade: v })} />
+        <FieldRow label="Modelo" value={cfg.modelo} onChange={(v) => setCfg(vaga.id, { modelo: v })} />
+        <FieldRow label="Gestor imediato" value={cfg.gestor ?? ""} onChange={(v) => setCfg(vaga.id, { gestor: v })} />
+        <FieldRow label="Solicitante" value={cfg.solicitante} onChange={(v) => setCfg(vaga.id, { solicitante: v })} />
         <div className="space-y-1">
           <div className="text-xs">Responsável RH</div>
           <ResponsavelSelect
             userId={vaga.responsavelUserId ?? null}
             fallbackName={cfg.responsavel}
             disabled={lockResponsavel}
-            onChange={({ userId, nome }) =>
-              setResponsavel(vaga.id, userId, nome || cfg.responsavel)
-            }
+            onChange={({ userId, nome }) => setResponsavel(vaga.id, userId, nome || cfg.responsavel)}
           />
         </div>
-        <FieldRow
-          label="Modelo"
-          value={cfg.modelo}
-          onChange={(v) => setCfg(vaga.id, { modelo: v })}
-        />
-        <FieldRow
-          label="Localidade"
-          value={cfg.localidade}
-          onChange={(v) => setCfg(vaga.id, { localidade: v })}
-        />
-        <FieldRow
-          label="Gestor imediato"
-          value={cfg.gestor ?? ""}
-          onChange={(v) => setCfg(vaga.id, { gestor: v })}
+
+        <SectionTitle>Remuneração e estrutura</SectionTitle>
+        <InformacoesVagaFields vaga={vaga} onPatch={(patch) => setCfg(vaga.id, patch)} />
+
+        <SectionTitle>Colaboração — Responsáveis adicionais</SectionTitle>
+        <ResponsaveisSecundariosPanel
+          vaga={vaga}
+          canManage={canManageAccess}
+          onAdd={(uid) => addResponsavelSecundario(vaga.id, uid)}
+          onRemove={(uid) => removeResponsavelSecundario(vaga.id, uid)}
         />
       </CardEditDialog>
+
 
       <CardEditDialog
         open={openKpis}
