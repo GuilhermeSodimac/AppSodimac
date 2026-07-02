@@ -375,6 +375,14 @@ export const useVagasStore = create<State>((set, get) => ({
     } as unknown as Record<string, unknown>).eq("id", id);
   },
 
+  setVagaDates: async (id, patch) => {
+    set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, ...patch } : v)) }));
+    const row: Record<string, unknown> = {};
+    if ("dataAbertura" in patch) row.data_abertura = patch.dataAbertura;
+    if ("dataPrevistaShortlist" in patch) row.data_prevista_shortlist = patch.dataPrevistaShortlist;
+    if ("dataEnvioShortlist" in patch) row.data_envio_shortlist = patch.dataEnvioShortlist;
+    await db.from("vagas").update(row).eq("id", id);
+
   resetAll: async () => {
     await db.from("vagas").delete().neq("id", "__never__");
     await db.from("textos").delete().neq("key", "__never__");
