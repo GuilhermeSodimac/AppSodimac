@@ -18,12 +18,17 @@ import { XCircle } from "lucide-react";
 
 export function VagaDetail({ vaga }: { vaga: Vaga }) {
   const { isRecruiter, isAdmin, userId, isWriter } = useAuth();
-  const ownsVaga = !isRecruiter || vaga.responsavelUserId === userId;
-  const lockResponsavel = isRecruiter && !isAdmin && !ownsVaga;
+  const isSecundario = !!userId && (vaga.responsaveisSecundarios ?? []).includes(userId);
+  const isPrincipal = !!userId && vaga.responsavelUserId === userId;
+  const ownsVaga = !isRecruiter || isPrincipal || isSecundario;
+  const lockResponsavel = isRecruiter && !isAdmin && !isPrincipal; // apenas Admin ou o Principal podem trocar o titular
   const canWrite = isWriter && (isAdmin || ownsVaga);
+  const canManageAccess = isAdmin || isPrincipal; // gestão de responsáveis adicionais
   const setCfg = useVagasStore((s) => s.setCfg);
   const setMeta = useVagasStore((s) => s.setVagaMeta);
   const setResponsavel = useVagasStore((s) => s.setResponsavel);
+  const addResponsavelSecundario = useVagasStore((s) => s.addResponsavelSecundario);
+  const removeResponsavelSecundario = useVagasStore((s) => s.removeResponsavelSecundario);
   const setOverrides = useVagasStore((s) => s.setOverrides);
   const removeVaga = useVagasStore((s) => s.removeVaga);
   const setVagaDates = useVagasStore((s) => s.setVagaDates);
