@@ -68,6 +68,11 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
   const [openMotivos, setOpenMotivos] = useState(false);
   const [openCenario, setOpenCenario] = useState(false);
   const [openPontos, setOpenPontos] = useState(false);
+  const [openEncerrar, setOpenEncerrar] = useState(false);
+
+  const sla = slaStatus(vaga);
+  const dias = diasEmAberto(vaga);
+  const encerrada = !!vaga.dataFechamento || (vaga.statusVaga === "Finalizada" || vaga.statusVaga === "Congelada" || vaga.statusVaga === "Cancelada");
 
   // local draft for funil/motivos so user can cancel
   const [funilDraft, setFunilDraft] = useState<ChartRow[]>(funilData);
