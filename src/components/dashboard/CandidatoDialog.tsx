@@ -11,8 +11,11 @@ import { ChevronDown, ChevronRight, ExternalLink, MessageCircle } from "lucide-r
 
 type Mode = "add" | "edit";
 
+export type VagaOption = { id: string; nome: string };
+
 export function CandidatoDialog({
   open, onClose, mode, initial, existentes, onSave, onDelete,
+  vagaOptions, vagaId, onVagaChange, requireVaga,
 }: {
   open: boolean;
   onClose: () => void;
@@ -21,14 +24,20 @@ export function CandidatoDialog({
   existentes: Candidato[];
   onSave: (c: Candidato) => void;
   onDelete?: () => void;
+  vagaOptions?: VagaOption[];
+  vagaId?: string;
+  onVagaChange?: (id: string) => void;
+  requireVaga?: boolean;
 }) {
   const [f, setF] = useState<Candidato>(() => makeDefault(initial));
   const [showDup, setShowDup] = useState<Candidato[] | null>(null);
   const [advOpen, setAdvOpen] = useState(false);
+  const [vagaErr, setVagaErr] = useState(false);
 
-  useEffect(() => { if (open) { setF(makeDefault(initial)); setShowDup(null); setAdvOpen(false); } }, [open, initial]);
+  useEffect(() => { if (open) { setF(makeDefault(initial)); setShowDup(null); setAdvOpen(false); setVagaErr(false); } }, [open, initial]);
 
   function trySave() {
+    if (requireVaga && !vagaId) { setVagaErr(true); return; }
     if (mode === "add") {
       const dups = detectDuplicates(existentes.filter((e) => e.id !== f.id), f);
       if (dups.length && !showDup) { setShowDup(dups); return; }
@@ -44,6 +53,24 @@ export function CandidatoDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto">
         <DialogHeader><DialogTitle>{mode === "add" ? "Adicionar candidato" : "Editar candidato"}</DialogTitle></DialogHeader>
+
+        {vagaOptions && (
+          <div className="rounded-md border border-input bg-muted/30 p-3">
+            <Label className="text-xs">Vaga {requireVaga && <span className="text-danger">*</span>}</Label>
+            <select
+              className={`mt-1 h-9 w-full rounded-md border ${vagaErr ? "border-danger" : "border-input"} bg-background px-2 text-sm`}
+              value={vagaId ?? ""}
+              onChange={(e) => { setVagaErr(false); onVagaChange?.(e.target.value); }}
+              disabled={mode === "edit"}
+            >
+              <option value="">— Selecione a vaga —</option>
+              {vagaOptions.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}
+            </select>
+            {vagaErr && <div className="text-[11px] text-danger mt-1">Selecione uma vaga.</div>}
+            {mode === "edit" && <div className="text-[11px] text-muted-foreground mt-1">Para mover o candidato entre vagas, remova e recadastre.</div>}
+          </div>
+        )}
+
 
         {showDup && (
           <div className="rounded-md border-l-4 border-l-warn bg-warn/5 p-3 text-sm">
