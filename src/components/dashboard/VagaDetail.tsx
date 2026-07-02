@@ -294,6 +294,21 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
   );
 }
 
+function DateField({ label, value, onChange, disabled }: { label: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  return (
+    <div>
+      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <input
+        type="date"
+        disabled={disabled}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
+      />
+    </div>
+  );
+}
+
 function Meta({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div>
