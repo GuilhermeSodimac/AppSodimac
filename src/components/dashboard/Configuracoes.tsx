@@ -600,3 +600,86 @@ function ClassifySelect({ onPick, label }: { onPick: (c: StatusClass) => void; l
     </div>
   );
 }
+
+// ---------------------- Aba: Sugestões de Recrutadores ----------------------
+type Sugestao = { id: string; tipo: "status" | "motivo"; nome: string; justificativa?: string; ts: string; user: string; status: "pendente" | "aprovada" | "rejeitada" };
+
+function SugestoesRecrutadores() {
+  const textos = useVagasStore((s) => s.textos);
+  const setTexto = useVagasStore((s) => s.setTexto);
+  const { status, setStatusList, motivos, setMotivosList } = useLists();
+  const key = "config.sugestoes";
+  const list: Sugestao[] = useMemo(() => {
+    try { return textos[key] ? JSON.parse(textos[key]) : []; } catch { return []; }
+  }, [textos]);
+
+  const pendentes = list.filter((s) => s.status === "pendente");
+  const historico = list.filter((s) => s.status !== "pendente");
+
+  async function persist(next: Sugestao[]) {
+    await setTexto(key, JSON.stringify(next));
+  }
+
+  async function aprovar(s: Sugestao, nomeFinal?: string) {
+    const nome = (nomeFinal ?? s.nome).trim();
+    if (!nome) return;
+    if (s.tipo === "status") {
+      await setStatusList([...status, { nome, ativo: true, ordem: status.length, categoria: "outro", cor: "muted" }]);
+    } else {
+      await setMotivosList([...motivos, { nome, ativo: true, ordem: motivos.length }]);
+    }
+    await persist(list.map((x) => x.id === s.id ? { ...x, status: "aprovada", nome } : x));
+  }
+  async function rejeitar(s: Sugestao) {
+    await persist(list.map((x) => x.id === s.id ? { ...x, status: "rejeitada" } : x));
+  }
+
+  return (
+    <div className="card-elev p-5 space-y-4">
+      <div>
+        <h3 className="font-semibold">Sugestões de Recrutadores</h3>
+        <p className="text-xs text-muted-foreground mt-0.5">Recrutadores podem sugerir novos status/motivos. Aprove, edite antes de aprovar, ou rejeite.</p>
+      </div>
+
+      {!pendentes.length ? (
+        <div className="rounded-md border border-dashed border-border py-8 text-center text-sm text-muted-foreground">Nenhuma sugestão pendente.</div>
+      ) : (
+        <div className="space-y-2">
+          {pendentes.map((s) => <SugestaoRow key={s.id} s={s} onAprovar={aprovar} onRejeitar={rejeitar} />)}
+        </div>
+      )}
+
+      {historico.length > 0 && (
+        <div className="pt-3 border-t space-y-1">
+          <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Histórico</div>
+          {historico.slice(-30).reverse().map((s) => (
+            <div key={s.id} className="text-xs flex items-center justify-between gap-2 border-b border-border/60 py-1">
+              <span>
+                <strong>{s.tipo === "status" ? "Status" : "Motivo"}:</strong> {s.nome}
+                <span className="text-muted-foreground"> · por {s.user} em {new Date(s.ts).toLocaleDateString("pt-BR")}</span>
+              </span>
+              <span className={`text-[10px] rounded-full px-2 py-0.5 ${s.status === "aprovada" ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"}`}>{s.status}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SugestaoRow({ s, onAprovar, onRejeitar }: { s: Sugestao; onAprovar: (s: Sugestao, nomeFinal?: string) => void; onRejeitar: (s: Sugestao) => void }) {
+  const [edit, setEdit] = useState(s.nome);
+  return (
+    <div className="rounded-md border border-border bg-muted/20 p-3 flex flex-wrap items-center gap-3">
+      <div className="flex-1 min-w-[220px]">
+        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{s.tipo === "status" ? "Novo status" : "Novo motivo"} · {s.user} · {new Date(s.ts).toLocaleDateString("pt-BR")}</div>
+        <Input value={edit} onChange={(e) => setEdit(e.target.value)} className="mt-1" />
+        {s.justificativa && <div className="text-xs text-muted-foreground mt-1 italic">"{s.justificativa}"</div>}
+      </div>
+      <div className="flex gap-2">
+        <Button size="sm" onClick={() => onAprovar(s, edit)}>Aprovar</Button>
+        <Button size="sm" variant="ghost" className="text-danger" onClick={() => onRejeitar(s)}>Rejeitar</Button>
+      </div>
+    </div>
+  );
+}
