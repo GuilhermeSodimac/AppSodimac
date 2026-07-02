@@ -348,13 +348,20 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
             </div>
           </Section>
 
-          {/* BLOCO 6 — Informações da Vaga */}
-          <InformacoesVagaBlock vaga={vaga} onPatch={(patch) => setCfg(vaga.id, patch)} />
+          {/* BLOCO 6 — SLA / Prazo de Fechamento (centro de controle operacional) */}
+          <SlaBlock
+            vaga={vaga}
+            onPatch={(patch) => setCfg(vaga.id, patch)}
+            canWrite={canWrite}
+            canManageAccess={canManageAccess}
+            encerrada={encerrada}
+            onOpenEncerrar={() => setOpenEncerrar(true)}
+            setVagaDates={(patch) => setVagaDates(vaga.id, patch)}
+            onAddResponsavel={(uid) => addResponsavelSecundario(vaga.id, uid)}
+            onRemoveResponsavel={(uid) => removeResponsavelSecundario(vaga.id, uid)}
+          />
 
-          {/* BLOCO 7 — SLA */}
-          <SlaBlock vaga={vaga} onPatch={(patch) => setCfg(vaga.id, patch)} canWrite={canWrite} />
-
-          {/* BLOCO 8 — Comparativo salarial */}
+          {/* BLOCO 7 — Comparativo salarial */}
           <ComparativoSalarialBlock vaga={vaga} />
         </TabsContent>
 
@@ -364,62 +371,6 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
         </TabsContent>
       </Tabs>
 
-      {/* Controle operacional */}
-      <div className="card-elev p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-3 justify-between">
-          <div className="flex items-center gap-3">
-            <h3 className="text-sm font-semibold">Controle operacional</h3>
-            <SlaBadge status={sla} />
-            {dias != null && (
-              <span className="text-xs text-muted-foreground">{dias} dia(s) em aberto</span>
-            )}
-            {encerrada && vaga.statusVaga && (
-              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium">
-                {vaga.statusVaga}
-                {vaga.dataFechamento ? ` · ${vaga.dataFechamento}` : ""}
-              </span>
-            )}
-          </div>
-          {canWrite && !encerrada && (
-            <Button variant="outline" size="sm" onClick={() => setOpenEncerrar(true)}>
-              <XCircle className="h-3.5 w-3.5 mr-1" /> Fechar vaga
-            </Button>
-          )}
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <DateField
-            label="Data de abertura"
-            value={vaga.dataAbertura ?? ""}
-            disabled={!canWrite}
-            onChange={(v) => setVagaDates(vaga.id, { dataAbertura: v || null })}
-          />
-          <DateField
-            label="Data prevista shortlist"
-            value={vaga.dataPrevistaShortlist ?? ""}
-            disabled={!canWrite}
-            onChange={(v) => setVagaDates(vaga.id, { dataPrevistaShortlist: v || null })}
-          />
-          <DateField
-            label="Data envio shortlist"
-            value={vaga.dataEnvioShortlist ?? ""}
-            disabled={!canWrite}
-            onChange={(v) => setVagaDates(vaga.id, { dataEnvioShortlist: v || null })}
-          />
-        </div>
-
-        <ResponsaveisSecundariosPanel
-          vaga={vaga}
-          canManage={canManageAccess}
-          onAdd={(uid) => addResponsavelSecundario(vaga.id, uid)}
-          onRemove={(uid) => removeResponsavelSecundario(vaga.id, uid)}
-        />
-
-        {vaga.motivoFechamento && (
-          <div className="text-xs text-muted-foreground">
-            <strong>Motivo do encerramento:</strong> {vaga.motivoFechamento}
-          </div>
-        )}
-      </div>
 
       <div className="pt-4 border-t border-border flex justify-end">
         <Button
