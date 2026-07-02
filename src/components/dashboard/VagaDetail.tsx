@@ -614,6 +614,14 @@ function SelectChip({
   );
 }
 
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="pt-2 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground border-b border-border/60">
+      {children}
+    </div>
+  );
+}
+
 function Empty() {
   return (
     <div className="text-sm text-muted-foreground py-8 text-center">
