@@ -74,8 +74,8 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
               <th className="px-4 py-3 text-right">Desc.</th>
               <th className="px-4 py-3 text-right">Sem ret.</th>
               <th className="px-4 py-3 text-right">Pretensão med.</th>
-              <th className="px-4 py-3 text-left">SLA</th>
-              <th className="px-4 py-3 text-left">Próximo passo</th>
+              <th className="px-4 py-3 text-left">Salário / Faixa</th>
+              <th className="px-4 py-3 text-left">SLA / Prazo</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
@@ -83,6 +83,11 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
             {filtered.map((v) => {
               const pret = estatPretensao(v.candidatos);
               const sr = semRetorno(v.candidatos);
+              const sla = slaCloseStatus(v);
+              const aberto = diasAbertoDe(v.cfg.dataAbertura);
+              const salLabel = v.cfg.salarioMin || v.cfg.salarioMax
+                ? `${v.cfg.salarioMin ? formatBRLCompact(v.cfg.salarioMin) : "—"} — ${v.cfg.salarioMax ? formatBRLCompact(v.cfg.salarioMax) : "—"}`
+                : (v.cfg.salario ? formatBRLCompact(v.cfg.salario) : "—");
               return (
                 <tr key={v.id} className="border-t hover:bg-muted/30 cursor-pointer" onClick={() => onOpen(v.id)}>
                   <td className="px-4 py-3 font-medium">{v.nome}</td>
@@ -95,14 +100,11 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
                   <td className="px-4 py-3 text-right tabular-nums text-success font-semibold">{ativos(v.candidatos)}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{descartados(v.candidatos)}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{sr}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{pret ? formatBRL(pret.mediana) : "—"}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{pret ? formatBRLCompact(pret.mediana) : "—"}</td>
+                  <td className="px-4 py-3 text-muted-foreground text-xs">{salLabel}</td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-1.5">
-                      <SlaBadge status={slaStatus(v)} />
-                      {(() => { const d = diasEmAberto(v); return d != null ? <span className="text-[11px] text-muted-foreground">{d}d</span> : null; })()}
-                    </div>
+                    <SlaChip status={sla} dias={aberto} />
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs max-w-[280px] truncate">{v.cfg.proximoPasso}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1 justify-end">
                       <button onClick={(e) => { e.stopPropagation(); onOpen(v.id); }} className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted" title="Abrir"><ExternalLink className="h-3.5 w-3.5" /></button>
