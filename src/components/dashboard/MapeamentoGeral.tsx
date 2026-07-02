@@ -341,13 +341,14 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
             <thead className="bg-muted/50 text-muted-foreground uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="px-3 py-2 w-8"><Checkbox checked={allPageSelected} onCheckedChange={toggleAll} /></th>
-                <th className="text-left px-3 py-2">Nome</th>
+                <th className="text-left px-3 py-2">Candidato</th>
+                <th className="text-left px-3 py-2 w-16">WhatsApp</th>
+                <th className="text-left px-3 py-2 w-16">LinkedIn</th>
                 <th className="text-left px-3 py-2">Vaga</th>
                 <th className="text-left px-3 py-2">Responsável</th>
-                <th className="text-left px-3 py-2">Cargo atual</th>
-                <th className="text-left px-3 py-2">Etapa</th>
                 <th className="text-left px-3 py-2">Status</th>
-                <th className="text-left px-3 py-2">Última data</th>
+                <th className="text-left px-3 py-2">Motivo de descarte</th>
+                <th className="text-right px-3 py-2">Pretensão</th>
                 <th className="text-right px-3 py-2 w-24">Ações</th>
               </tr>
             </thead>
@@ -355,6 +356,7 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
               {pagina.map((r) => {
                 const c = r.cand;
                 const writable = canWriteVaga(r.vagaId);
+                const zap = (c.telefone ?? "").replace(/\D/g, "");
                 return (
                   <tr key={c.id} className="border-t border-border hover:bg-muted/30">
                     <td className="px-3 py-2">
@@ -368,18 +370,33 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
                         {c.nome || <span className="italic text-muted-foreground">Sem nome</span>}
                       </button>
                     </td>
+                    <td className="px-3 py-2">
+                      {zap ? (
+                        <a href={`https://wa.me/${zap}`} target="_blank" rel="noreferrer" title={c.telefone ?? ""} className="inline-flex items-center gap-1 text-success hover:underline">
+                          <MessageCircle className="h-3.5 w-3.5" />
+                        </a>
+                      ) : <span className="text-muted-foreground">—</span>}
+                    </td>
+                    <td className="px-3 py-2">
+                      {c.linkedin ? (
+                        <a href={c.linkedin.startsWith("http") ? c.linkedin : `https://${c.linkedin}`} target="_blank" rel="noreferrer" title={c.linkedin} className="inline-flex items-center gap-1 text-primary hover:underline">
+                          <Linkedin className="h-3.5 w-3.5" />
+                        </a>
+                      ) : <span className="text-muted-foreground">—</span>}
+                    </td>
                     <td className="px-3 py-2 text-muted-foreground">
                       <button className="hover:underline inline-flex items-center gap-1" onClick={() => onOpenVaga?.(r.vagaId)}>
                         {r.vagaNome} <ExternalLink className="h-3 w-3" />
                       </button>
                     </td>
                     <td className="px-3 py-2 text-muted-foreground">{r.responsavel}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{c.cargo_atual ?? "—"}</td>
-                    <td className="px-3 py-2">{c.etapa ?? "—"}</td>
                     <td className="px-3 py-2">
                       <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] ${catBadge(r.categoria)}`}>{c.status ?? "—"}</span>
                     </td>
-                    <td className="px-3 py-2 tabular-nums text-muted-foreground">{c.data_ultimo_retorno || c.data_abordagem || "—"}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{isMotivoVazio(c.motivo) ? "—" : c.motivo}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                      {c.pretensao != null && Number.isFinite(c.pretensao) ? brl(c.pretensao) : "—"}
+                    </td>
                     <td className="px-3 py-2 text-right">
                       <div className="inline-flex gap-1">
                         <button className="p-1 hover:bg-muted rounded" title="Editar" onClick={() => openEdit(r.vagaId, c)}>
@@ -397,7 +414,7 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
                 );
               })}
               {!pagina.length && (
-                <tr><td colSpan={9} className="px-3 py-10 text-center text-muted-foreground">Nenhum candidato encontrado com os filtros atuais.</td></tr>
+                <tr><td colSpan={10} className="px-3 py-10 text-center text-muted-foreground">Nenhum candidato encontrado com os filtros atuais.</td></tr>
               )}
             </tbody>
           </table>
