@@ -166,3 +166,14 @@ function CritBadge({ v, kind = "crit" }: { v: string; kind?: "crit" | "risco" })
   };
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${map[v] ?? "bg-muted text-muted-foreground"}`}>{v}</span>;
 }
+
+function SlaChip({ status, dias }: { status: "sem_prazo" | "dentro" | "proximo" | "atraso" | "encerrada"; dias: number | null }) {
+  const label: Record<string, string> = { sem_prazo: "Sem prazo", dentro: "Dentro do prazo", proximo: "Próximo do vencimento", atraso: "Em atraso", encerrada: "Encerrada" };
+  const cls: Record<string, string> = { sem_prazo: "bg-muted text-muted-foreground", dentro: "bg-success/15 text-success", proximo: "bg-warn/15 text-[oklch(0.42_0.12_70)]", atraso: "bg-danger/15 text-danger", encerrada: "bg-muted text-muted-foreground" };
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${cls[status]}`}>{label[status]}</span>
+      {dias != null && <span className="text-[11px] text-muted-foreground">{dias}d</span>}
+    </div>
+  );
+}
