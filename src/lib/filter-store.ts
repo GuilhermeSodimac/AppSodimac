@@ -63,6 +63,11 @@ export function filtraVagasPorResponsavel(vagas: Vaga[], responsavel: string): V
   return vagas.filter((v) => normalizaResponsavel(v.cfg?.responsavel) === responsavel);
 }
 
+export function isResponsavelDaVaga(v: Vaga, userId: string): boolean {
+  if (v.responsavelUserId === userId) return true;
+  return (v.responsaveisSecundarios ?? []).includes(userId);
+}
+
 export function filtraVagasPorUserId(vagas: Vaga[], userId: string): Vaga[] {
-  return vagas.filter((v) => v.responsavelUserId === userId);
+  return vagas.filter((v) => isResponsavelDaVaga(v, userId));
 }
