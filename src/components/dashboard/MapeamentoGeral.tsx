@@ -40,7 +40,7 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
   const profiles = useProfiles((s) => s.profiles);
   const { isWriter, isRecruiter, userId, email } = useAuth();
   const { addCandidato, updateCandidato, removeCandidato, appendCandidatosToVaga } = useVagasStore();
-  const { statusOptionsFor } = useLists();
+  const { statusOptionsFor, motivoOptionsFor } = useLists();
 
   // Vagas em que o usuário pode escrever (recrutador → só responsável)
   const vagasEscrita = useMemo(
