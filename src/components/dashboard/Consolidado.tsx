@@ -91,7 +91,7 @@ function CritBadge({ v }: { v: string }) {
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${map[v] ?? "bg-muted text-muted-foreground"}`}>{v}</span>;
 }
 
-function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void; canDelete?: boolean }) {
+function VagaCard({ vaga, onOpen, canDelete, canClose }: { vaga: Vaga; onOpen?: () => void; canDelete?: boolean; canClose?: boolean }) {
   const profiles = useProfiles((s) => s.profiles);
   const removeVaga = useVagasStore((s) => s.removeVaga);
   const respNome = nomeResponsavel(vaga, profiles);
@@ -101,6 +101,9 @@ function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void
   const pretensao = estatPretensao(vaga.candidatos);
   const statusList = contarPorStatus(vaga.candidatos);
   const sr = semRetorno(vaga.candidatos);
+  const sla = slaStatus(vaga);
+  const dias = diasEmAberto(vaga);
+  const [openEnc, setOpenEnc] = useState(false);
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 space-y-4">
@@ -115,6 +118,11 @@ function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <CritBadge v={vaga.cfg.criticidade} />
             <CritBadge v={vaga.cfg.risco} />
+            <SlaBadge status={sla} />
+            {dias != null && sla !== "encerrada" && <span className="text-[10px] text-muted-foreground">{dias}d aberta</span>}
+            {vaga.statusVaga && (vaga.statusVaga === "Finalizada" || vaga.statusVaga === "Congelada" || vaga.statusVaga === "Cancelada") && (
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium">{vaga.statusVaga}</span>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -123,9 +131,9 @@ function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void
               <ExternalLink className="h-3 w-3 mr-1" /> Abrir
             </Button>
           )}
-          {onOpen && (
-            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={onOpen} title="Editar">
-              <Pencil className="h-3.5 w-3.5" />
+          {canClose && !vaga.dataFechamento && (
+            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Fechar vaga" onClick={() => setOpenEnc(true)}>
+              <XCircle className="h-3.5 w-3.5" />
             </Button>
           )}
           {canDelete && (
@@ -140,6 +148,8 @@ function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void
           )}
         </div>
       </div>
+      <EncerrarVagaDialog open={openEnc} onOpenChange={setOpenEnc} vagaId={vaga.id} vagaNome={vaga.nome} />
+
 
       <div className="grid grid-cols-4 gap-2">
         <MiniKpi label="Mapeado" value={total} />
