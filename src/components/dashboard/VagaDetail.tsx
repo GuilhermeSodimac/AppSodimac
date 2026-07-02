@@ -101,6 +101,19 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
   const [openEncerrar, setOpenEncerrar] = useState(false);
 
   const sla = slaStatus(vaga);
+  const slaClose = slaCloseStatus(vaga);
+  const slaCloseLabel =
+    slaClose === "atraso" ? "Em atraso"
+    : slaClose === "proximo" ? "Próximo do vencimento"
+    : slaClose === "dentro" ? "Dentro do SLA"
+    : slaClose === "encerrada" ? "Encerrada"
+    : "Sem prazo";
+  const slaCloseIcon =
+    slaClose === "atraso" ? "🔴"
+    : slaClose === "proximo" ? "🟡"
+    : slaClose === "dentro" ? "🟢"
+    : "⚪";
+  const rest = diasRestantes(vaga.cfg.dataPrevistaFechamento);
   const dias = diasEmAberto(vaga);
   const encerrada =
     !!vaga.dataFechamento ||
