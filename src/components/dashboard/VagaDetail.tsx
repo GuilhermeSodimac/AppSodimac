@@ -437,13 +437,9 @@ function ResponsaveisSecundariosPanel({
 }
 
 function useProfilesList() {
-  // Lazy import to avoid circulars at module top
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const mod = require("@/lib/profiles-store") as typeof import("@/lib/profiles-store");
-  const profiles = mod.useProfiles((s) => s.profiles);
-  const loaded = mod.useProfiles((s) => s.loaded);
-  const load = mod.useProfiles((s) => s.load);
-  // trigger initial load
+  const profiles = useProfiles((s) => s.profiles);
+  const loaded = useProfiles((s) => s.loaded);
+  const load = useProfiles((s) => s.load);
   if (!loaded) { void load(); }
   return profiles;
 }
