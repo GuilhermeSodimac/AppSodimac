@@ -119,7 +119,7 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
               );
             })}
             {!filtered.length && (
-              <tr><td colSpan={13} className="px-4 py-10 text-center text-muted-foreground">
+              <tr><td colSpan={14} className="px-4 py-10 text-center text-muted-foreground">
                 Nenhuma vaga encontrada com os filtros atuais.
               </td></tr>
             )}
