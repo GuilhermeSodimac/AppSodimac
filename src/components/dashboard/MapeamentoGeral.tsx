@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Download, Users, Plus, Upload, Trash2, Pencil, ExternalLink, X, ChevronDown } from "lucide-react";
+import { Search, Download, Users, Plus, Upload, Trash2, Pencil, ExternalLink, X, ChevronDown, MessageCircle, Linkedin } from "lucide-react";
 import * as XLSX from "xlsx";
 import type { Candidato } from "@/lib/vagas-data";
 import type { Vaga } from "@/lib/vagas-store";
