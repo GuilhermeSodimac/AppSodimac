@@ -241,7 +241,7 @@ function rowToVaga(r: Row): Vaga {
     overrides: r.overrides ?? {},
     ordem: r.ordem ?? 0,
     responsavelUserId: r.responsavel_user_id ?? null,
-    statusVaga: (r.status_vaga as StatusVaga) ?? null,
+    statusVaga: normalizarStatusVaga(r.status_vaga ?? null),
     dataAbertura: r.data_abertura ?? null,
     dataPrevistaShortlist: r.data_prevista_shortlist ?? null,
     dataEnvioShortlist: r.data_envio_shortlist ?? null,
