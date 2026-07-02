@@ -253,36 +253,70 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
         </div>
       </div>
 
-      <div className="card-elev p-3 flex flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-          <input
-            value={q}
-            onChange={(e) => { setQ(e.target.value); setPage(0); }}
-            placeholder="Buscar por nome, cargo, contato…"
-            className="w-full rounded-md border border-input bg-background pl-8 pr-2 py-1.5 text-xs outline-none focus:border-primary"
+      <div className="card-elev p-3 space-y-2">
+        <div className="flex flex-wrap gap-2 items-center">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+            <input
+              value={q}
+              onChange={(e) => { setQ(e.target.value); setPage(0); }}
+              placeholder="Buscar por nome, cargo, contato, WhatsApp, LinkedIn ou observações…"
+              className="w-full rounded-md border border-input bg-background pl-8 pr-2 py-1.5 text-xs outline-none focus:border-primary"
+            />
+          </div>
+          <select value={fVaga} onChange={(e) => { setFVaga(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
+            <option value="todos">Todas as vagas</option>
+            {optVagas.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+          <select value={fResp} onChange={(e) => { setFResp(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
+            <option value="todos">Todos responsáveis</option>
+            {optResp.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+          <select value={fStatus} onChange={(e) => { setFStatus(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
+            <option value="todos">Todos status</option>
+            {statusOptions.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+          <select value={fCat} onChange={(e) => { setFCat(e.target.value as typeof fCat); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
+            <option value="todos">Todas categorias</option>
+            <option value="ativo">Ativos</option>
+            <option value="sem_retorno">Sem retorno</option>
+            <option value="descartado">Descartados</option>
+            <option value="contratado">Contratados</option>
+          </select>
+          <MotivoMultiSelect
+            options={motivoOptions}
+            selected={fMotivos}
+            onChange={(s) => { setFMotivos(s); setPage(0); }}
           />
+          <CurrencyMiniInput placeholder="De: R$" value={fPretMin} onChange={(v) => { setFPretMin(v); setPage(0); }} />
+          <CurrencyMiniInput placeholder="Até: R$" value={fPretMax} onChange={(v) => { setFPretMax(v); setPage(0); }} />
+          <div className="text-xs text-muted-foreground ml-auto">{filtradas.length} de {rows.length}</div>
         </div>
-        <select value={fVaga} onChange={(e) => { setFVaga(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
-          <option value="todos">Todas as vagas</option>
-          {optVagas.map((v) => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <select value={fResp} onChange={(e) => { setFResp(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
-          <option value="todos">Todos responsáveis</option>
-          {optResp.map((v) => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <select value={fStatus} onChange={(e) => { setFStatus(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
-          <option value="todos">Todos status</option>
-          {statusOptions.map((v) => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <select value={fCat} onChange={(e) => { setFCat(e.target.value as typeof fCat); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
-          <option value="todos">Todas categorias</option>
-          <option value="ativo">Ativos</option>
-          <option value="sem_retorno">Sem retorno</option>
-          <option value="descartado">Descartados</option>
-          <option value="contratado">Contratados</option>
-        </select>
-        <div className="text-xs text-muted-foreground ml-auto">{filtradas.length} de {rows.length}</div>
+        {(fMotivos.size > 0 || fPretMin != null || fPretMax != null || q || fVaga !== "todos" || fResp !== "todos" || fStatus !== "todos" || fCat !== "todos") && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            {Array.from(fMotivos).map((m) => (
+              <Chip key={m} label={`Motivo: ${m === SEM_MOTIVO ? "Sem motivo informado" : m}`} onRemove={() => {
+                const n = new Set(fMotivos); n.delete(m); setFMotivos(n); setPage(0);
+              }} />
+            ))}
+            {(fPretMin != null || fPretMax != null) && (
+              <Chip
+                label={
+                  fPretMin != null && fPretMax != null
+                    ? `Pretensão entre ${brl(fPretMin)} e ${brl(fPretMax)}`
+                    : fPretMin != null
+                      ? `Pretensão a partir de ${brl(fPretMin)}`
+                      : `Pretensão até ${brl(fPretMax!)}`
+                }
+                onRemove={() => { setFPretMin(undefined); setFPretMax(undefined); setPage(0); }}
+              />
+            )}
+            <Button variant="ghost" size="sm" className="h-7 text-xs ml-auto" onClick={() => {
+              setQ(""); setFVaga("todos"); setFResp("todos"); setFStatus("todos"); setFCat("todos");
+              setFMotivos(new Set()); setFPretMin(undefined); setFPretMax(undefined); setPage(0);
+            }}>Limpar filtros</Button>
+          </div>
+        )}
       </div>
 
       {sel.size > 0 && (
