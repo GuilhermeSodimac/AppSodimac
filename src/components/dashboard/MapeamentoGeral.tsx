@@ -28,7 +28,7 @@ export function MapeamentoGeral({ vagas }: { vagas: Vaga[] }) {
     for (const v of vagas) {
       const resp = nomeResponsavel(v, profiles);
       for (const c of v.candidatos) {
-        const cat = classifyStatus(c.status).cat;
+        const cat = classifyStatus(c.status);
         out.push({
           vagaId: v.id,
           vagaNome: v.nome,
