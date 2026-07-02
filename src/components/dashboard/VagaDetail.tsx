@@ -121,8 +121,8 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
               </div>
               <Meta label="Modelo" value={cfg.modelo} onChange={(v) => setCfg(vaga.id, { modelo: v })} />
               <Meta label="Localidade" value={cfg.localidade} onChange={(v) => setCfg(vaga.id, { localidade: v })} />
-              <Meta label="Prazo" value={cfg.prazo} onChange={(v) => setCfg(vaga.id, { prazo: v })} />
-              <Meta label="Próximo passo" value={cfg.proximoPasso} onChange={(v) => setCfg(vaga.id, { proximoPasso: v })} />
+              <Meta label="Gestor imediato" value={cfg.gestor ?? ""} onChange={(v) => setCfg(vaga.id, { gestor: v })} />
+              <Meta label="Área" value={cfg.area ?? vaga.area} onChange={(v) => setCfg(vaga.id, { area: v })} />
             </div>
           </div>
         </div>
