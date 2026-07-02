@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { initSync, useVagasStore } from "@/lib/vagas-store";
 import { initListsFromTextos } from "@/lib/lists-store";
 import { useAuth } from "@/lib/auth-store";
-import { useFilters, filtraVagasPorResponsavel } from "@/lib/filter-store";
+import { useFilters, filtraVagasPorResponsavel, filtraVagasPorSituacao } from "@/lib/filter-store";
 import { useProfiles } from "@/lib/profiles-store";
 import { Consolidado } from "@/components/dashboard/Consolidado";
 import { VagaDetail } from "@/components/dashboard/VagaDetail";
