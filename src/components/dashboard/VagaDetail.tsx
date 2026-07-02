@@ -449,3 +449,136 @@ function useProfilesList() {
   return profiles;
 }
 
+
+// ============= Novos blocos =============
+function brl(n?: number) {
+  if (n == null || !Number.isFinite(n)) return "—";
+  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+}
+
+function InformacoesVagaBlock({ vaga, onPatch }: { vaga: Vaga; onPatch: (patch: Partial<Vaga["cfg"]>) => void }) {
+  const cfg = vaga.cfg;
+  return (
+    <Section title="Informações da Vaga" subtitle="Salário, benefícios, gestor imediato, contrato e mais">
+      <div className="card-elev p-5 grid md:grid-cols-3 gap-3 text-sm">
+        <InfoNum label="Salário da vaga" value={cfg.salario} onChange={(n) => onPatch({ salario: n })} />
+        <InfoNum label="Faixa mínima" value={cfg.salarioMin} onChange={(n) => onPatch({ salarioMin: n })} />
+        <InfoNum label="Faixa máxima" value={cfg.salarioMax} onChange={(n) => onPatch({ salarioMax: n })} />
+        <InfoTxt label="Gestor imediato" value={cfg.gestor ?? ""} onChange={(v) => onPatch({ gestor: v })} />
+        <InfoTxt label="Diretoria" value={cfg.diretoria ?? ""} onChange={(v) => onPatch({ diretoria: v })} />
+        <InfoTxt label="Tipo de contrato" value={cfg.tipoContrato ?? ""} onChange={(v) => onPatch({ tipoContrato: v })} placeholder="CLT / PJ" />
+        <InfoTxt label="Nível" value={cfg.nivel ?? ""} onChange={(v) => onPatch({ nivel: v })} />
+        <InfoTxt label="Motivo da abertura" value={cfg.motivoAbertura ?? ""} onChange={(v) => onPatch({ motivoAbertura: v })} />
+        <div className="space-y-1">
+          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Tipo de abertura</div>
+          <select
+            className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+            value={cfg.tipoAbertura ?? ""}
+            onChange={(e) => onPatch({ tipoAbertura: (e.target.value || "") as "" | "Substituição" | "Aumento de quadro" })}
+          >
+            <option value="">—</option>
+            <option value="Substituição">Substituição</option>
+            <option value="Aumento de quadro">Aumento de quadro</option>
+          </select>
+        </div>
+        <label className="space-y-1 flex flex-col">
+          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Confidencial</span>
+          <span className="h-9 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={!!cfg.confidencial} onChange={(e) => onPatch({ confidencial: e.target.checked })} />
+            Vaga confidencial
+          </span>
+        </label>
+        <div className="md:col-span-3">
+          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Benefícios</div>
+          <textarea className="w-full min-h-[64px] rounded-md border p-2 text-sm mt-1" value={cfg.beneficios ?? ""} onChange={(e) => onPatch({ beneficios: e.target.value })} />
+        </div>
+        <div className="md:col-span-3">
+          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Observações gerais</div>
+          <textarea className="w-full min-h-[64px] rounded-md border p-2 text-sm mt-1" value={cfg.obsVaga ?? ""} onChange={(e) => onPatch({ obsVaga: e.target.value })} />
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+function ComparativoSalarialBlock({ vaga }: { vaga: Vaga }) {
+  const cfg = vaga.cfg;
+  const comp = calcComparativoSalarial({ salario: cfg.salario, min: cfg.salarioMin, max: cfg.salarioMax }, vaga.candidatos);
+  const tom = comp.aderencia >= 70 ? "success" : comp.aderencia >= 30 ? "warn" : "danger";
+  return (
+    <Section title="Comparativo Salarial" subtitle="Salário da vaga vs. pretensões dos candidatos">
+      <div className={`card-elev p-5 border-l-4 border-l-${tom}`}>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+          <Kpi label="Salário da vaga" value={brl(comp.salario)} />
+          <Kpi label="Faixa mínima" value={brl(comp.min)} />
+          <Kpi label="Faixa máxima" value={brl(comp.max)} />
+          <Kpi label="Aderência" value={`${comp.aderencia}%`} tone={tom as "success" | "warn" | "danger"} />
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+          <Kpi label="Pretensão mediana" value={brl(comp.mediana)} tone="info" />
+          <Kpi label="Menor pretensão" value={brl(comp.minPret)} />
+          <Kpi label="Maior pretensão" value={brl(comp.maxPret)} />
+          <Kpi label="Candidatos com pretensão" value={String(comp.n)} />
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <Kpi label="Dentro da faixa" value={String(comp.dentro)} tone="success" />
+          <Kpi label="Acima da faixa" value={String(comp.acima)} tone="danger" />
+          <Kpi label="Abaixo da faixa" value={String(comp.abaixo)} tone="warn" />
+        </div>
+        <div className="mt-4 text-sm font-medium">{comp.mensagem}</div>
+      </div>
+    </Section>
+  );
+}
+
+function SlaBlock({ vaga, onPatch, canWrite }: { vaga: Vaga; onPatch: (patch: Partial<Vaga["cfg"]>) => void; canWrite: boolean }) {
+  const cfg = vaga.cfg;
+  const st = slaCloseStatus(vaga);
+  const rest = diasRestantes(cfg.dataPrevistaFechamento);
+  const total = slaDiasTotal(cfg.dataAbertura, cfg.dataPrevistaFechamento);
+  const aberto = diasAbertoDe(cfg.dataAbertura);
+  const stLabel: Record<string, string> = { sem_prazo: "Sem prazo informado", dentro: "Dentro do prazo", proximo: "Próximo do vencimento", atraso: "Em atraso", encerrada: "Encerrada" };
+  const stTone: Record<string, string> = { sem_prazo: "text-muted-foreground bg-muted", dentro: "text-success bg-success/10", proximo: "text-warn-foreground bg-warn/15", atraso: "text-danger bg-danger/10", encerrada: "text-muted-foreground bg-muted" };
+  return (
+    <Section title="SLA / Prazo de Fechamento" subtitle="Prazo esperado para fechar a vaga">
+      <div className="card-elev p-5 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className="space-y-1">
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Data de abertura</span>
+            <input type="date" disabled={!canWrite} value={cfg.dataAbertura ?? ""} onChange={(e) => onPatch({ dataAbertura: e.target.value || null })} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60" />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Data prevista de fechamento</span>
+            <input type="date" disabled={!canWrite} value={cfg.dataPrevistaFechamento ?? ""} onChange={(e) => onPatch({ dataPrevistaFechamento: e.target.value || null })} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60" />
+          </label>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Kpi label="SLA em dias" value={total != null ? `${total}d` : "—"} />
+          <Kpi label="Dias em aberto" value={aberto != null ? `${aberto}d` : "—"} />
+          <Kpi label="Dias restantes" value={rest != null ? `${rest}d` : "—"} tone={rest != null && rest < 0 ? "danger" : rest != null && rest <= 5 ? "warn" : "info"} />
+          <div className="rounded-lg border border-border p-3">
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Status do SLA</div>
+            <span className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${stTone[st]}`}>{stLabel[st]}</span>
+          </div>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+function InfoNum({ label, value, onChange }: { label: string; value?: number; onChange: (n: number | undefined) => void }) {
+  return (
+    <label className="space-y-1">
+      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</span>
+      <input inputMode="numeric" value={value ?? ""} onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, "")); onChange(Number.isFinite(n) && n > 0 ? n : undefined); }} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" />
+    </label>
+  );
+}
+function InfoTxt({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return (
+    <label className="space-y-1">
+      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</span>
+      <input placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" />
+    </label>
+  );
+}
