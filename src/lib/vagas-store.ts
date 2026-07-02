@@ -174,12 +174,8 @@ const db = supabase as unknown as {
     upsert: (rows: unknown) => Promise<{ data: unknown; error: unknown }>;
     delete: () => { eq: (c: string, v: string) => Promise<{ data: unknown; error: unknown }>; neq: (c: string, v: string) => Promise<{ data: unknown; error: unknown }> };
   };
-  channel: (n: string) => {
-    on: (type: string, filter: unknown, cb: (p: { eventType: string; new: unknown; old: unknown }) => void) => {
-      on: (type: string, filter: unknown, cb: (p: { eventType: string; new: unknown; old: unknown }) => void) => { subscribe: () => unknown };
-      subscribe: () => unknown;
-    };
-  };
+  channel: (n: string) => Channel;
+
   removeChannel: (c: unknown) => unknown;
 };
 
