@@ -261,9 +261,6 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
   const isEncerrada = (v: Vaga) => v.statusVaga === "Finalizada" || v.statusVaga === "Congelada" || v.statusVaga === "Cancelada";
   const abertas = vagasFiltradas.filter((v) => !isEncerrada(v));
   const emAtraso = abertas.filter((v) => slaStatus(v) === "em_atraso").length;
-  const finalizadas = vagasFiltradas.filter((v) => v.statusVaga === "Finalizada").length;
-  const congeladas = vagasFiltradas.filter((v) => v.statusVaga === "Congelada").length;
-  const canceladas = vagasFiltradas.filter((v) => v.statusVaga === "Cancelada").length;
   const diasAbertos = abertas.map(diasEmAberto).filter((n): n is number => n != null);
   const tempoMedioAberto = diasAbertos.length ? Math.round(diasAbertos.reduce((s, n) => s + n, 0) / diasAbertos.length) : null;
   const diasShort = vagasFiltradas.map(diasAteShortlist).filter((n): n is number => n != null);
