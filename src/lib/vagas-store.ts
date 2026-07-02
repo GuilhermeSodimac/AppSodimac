@@ -30,6 +30,17 @@ export type Overrides = {
   motivos?: ChartRow[];
 };
 
+export type StatusVaga =
+  | "Em prospecção" | "Mapeamento" | "Entrevista RH" | "Entrevista Gestor"
+  | "Shortlist enviada" | "Processo final" | "Contratado"
+  | "Finalizada" | "Congelada" | "Cancelada";
+
+export const STATUS_VAGA_FLUXO: StatusVaga[] = [
+  "Em prospecção", "Mapeamento", "Entrevista RH", "Entrevista Gestor",
+  "Shortlist enviada", "Processo final", "Contratado",
+];
+export const STATUS_VAGA_FORA_FLUXO: StatusVaga[] = ["Finalizada", "Congelada", "Cancelada"];
+
 export type Vaga = {
   id: string;
   nome: string;
@@ -40,6 +51,12 @@ export type Vaga = {
   overrides?: Overrides;
   ordem?: number;
   responsavelUserId?: string | null;
+  statusVaga?: StatusVaga | null;
+  dataAbertura?: string | null;
+  dataPrevistaShortlist?: string | null;
+  dataEnvioShortlist?: string | null;
+  dataFechamento?: string | null;
+  motivoFechamento?: string | null;
 };
 
 const CFG_FIN: Cfg = {
@@ -137,6 +154,8 @@ type State = {
   removeCandidato: (vagaId: string, candId: string) => Promise<void>;
   appendCandidatosToVaga: (vagaId: string, novos: Candidato[]) => Promise<void>;
   setTexto: (key: string, value: string) => Promise<void>;
+  setStatusVaga: (id: string, status: StatusVaga) => Promise<void>;
+  encerrarVaga: (id: string, status: "Finalizada" | "Congelada" | "Cancelada", motivo?: string) => Promise<void>;
   resetAll: () => Promise<void>;
 };
 
@@ -170,6 +189,12 @@ type Row = {
   overrides: Overrides;
   ordem: number;
   responsavel_user_id?: string | null;
+  status_vaga?: string | null;
+  data_abertura?: string | null;
+  data_prevista_shortlist?: string | null;
+  data_envio_shortlist?: string | null;
+  data_fechamento?: string | null;
+  motivo_fechamento?: string | null;
 };
 
 function rowToVaga(r: Row): Vaga {
@@ -183,6 +208,12 @@ function rowToVaga(r: Row): Vaga {
     overrides: r.overrides ?? {},
     ordem: r.ordem ?? 0,
     responsavelUserId: r.responsavel_user_id ?? null,
+    statusVaga: (r.status_vaga as StatusVaga) ?? null,
+    dataAbertura: r.data_abertura ?? null,
+    dataPrevistaShortlist: r.data_prevista_shortlist ?? null,
+    dataEnvioShortlist: r.data_envio_shortlist ?? null,
+    dataFechamento: r.data_fechamento ?? null,
+    motivoFechamento: r.motivo_fechamento ?? null,
   };
 }
 
@@ -324,6 +355,23 @@ export const useVagasStore = create<State>((set, get) => ({
   setTexto: async (key, value) => {
     set((s) => ({ textos: { ...s.textos, [key]: value } }));
     await db.from("textos").upsert({ key, value });
+  },
+
+  setStatusVaga: async (id, status) => {
+    set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, statusVaga: status } : v)) }));
+    await db.from("vagas").update({ status_vaga: status } as unknown as Record<string, unknown>).eq("id", id);
+  },
+
+  encerrarVaga: async (id, status, motivo) => {
+    const hoje = new Date().toISOString().slice(0, 10);
+    set((s) => ({
+      vagas: s.vagas.map((v) =>
+        v.id === id ? { ...v, statusVaga: status, dataFechamento: hoje, motivoFechamento: motivo ?? null } : v,
+      ),
+    }));
+    await db.from("vagas").update({
+      status_vaga: status, data_fechamento: hoje, motivo_fechamento: motivo ?? null,
+    } as unknown as Record<string, unknown>).eq("id", id);
   },
 
   resetAll: async () => {
