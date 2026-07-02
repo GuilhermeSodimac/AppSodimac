@@ -62,6 +62,8 @@ export function KanbanVagas({ vagas }: { vagas: Vaga[] }) {
   const setStatusVaga = useVagasStore((s) => s.setStatusVaga);
   const encerrarVaga = useVagasStore((s) => s.encerrarVaga);
   const { isWriter, isRecruiter, userId } = useAuth();
+  const situacao = useFilters((s) => s.situacaoVaga);
+  const mostrarForaFluxo = situacao !== "ativas";
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const [encerrar, setEncerrar] = useState<{ vagaId: string; status: "Finalizada" | "Congelada" | "Cancelada" } | null>(null);
   const [motivo, setMotivo] = useState("");
