@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Upload, Download, Pencil, Search, Plus, Trash2, X, ExternalLink, XCircle } from "lucide-react";
+import { Upload, Download, Pencil, Search, Plus, Trash2, X, ExternalLink, XCircle, Briefcase, Users, TrendingUp } from "lucide-react";
 import {
   contarPorStatus, ativos, descartados, semRetorno, estatPretensao,
   contarNaoInformouMotivo, STATUS_COR, formatBRLCompact,
