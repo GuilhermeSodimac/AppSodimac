@@ -862,21 +862,33 @@ function SlaBlock({
   vaga,
   onPatch,
   canWrite,
+  canManageAccess,
+  encerrada,
+  onOpenEncerrar,
+  setVagaDates,
+  onAddResponsavel,
+  onRemoveResponsavel,
 }: {
   vaga: Vaga;
   onPatch: (patch: Partial<Vaga["cfg"]>) => void;
   canWrite: boolean;
+  canManageAccess: boolean;
+  encerrada: boolean;
+  onOpenEncerrar: () => void;
+  setVagaDates: (patch: Partial<Pick<Vaga, "dataAbertura" | "dataPrevistaShortlist" | "dataEnvioShortlist">>) => void;
+  onAddResponsavel: (uid: string) => Promise<void> | void;
+  onRemoveResponsavel: (uid: string) => Promise<void> | void;
 }) {
   const cfg = vaga.cfg;
   const st = slaCloseStatus(vaga);
   const rest = diasRestantes(cfg.dataPrevistaFechamento);
-  const total = slaDiasTotal(cfg.dataAbertura, cfg.dataPrevistaFechamento);
-  const aberto = diasAbertoDe(cfg.dataAbertura);
+  const total = slaDiasTotal(cfg.dataAbertura ?? vaga.dataAbertura, cfg.dataPrevistaFechamento);
+  const aberto = diasAbertoDe(cfg.dataAbertura ?? vaga.dataAbertura);
   const stLabel: Record<string, string> = {
-    sem_prazo: "Sem prazo informado",
-    dentro: "Dentro do prazo",
-    proximo: "Próximo do vencimento",
-    atraso: "Em atraso",
+    sem_prazo: "⚪ Sem prazo informado",
+    dentro: "🟢 Dentro do SLA",
+    proximo: "🟡 Próximo do vencimento",
+    atraso: "🔴 Em atraso",
     encerrada: "Encerrada",
   };
   const stTone: Record<string, string> = {
@@ -887,36 +899,61 @@ function SlaBlock({
     encerrada: "text-muted-foreground bg-muted",
   };
   return (
-    <Section title="SLA / Prazo de Fechamento" subtitle="Prazo esperado para fechar a vaga">
-      <div className="card-elev p-5 space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label className="space-y-1">
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              Data de abertura
-            </span>
-            <input
-              type="date"
-              disabled={!canWrite}
-              value={cfg.dataAbertura ?? ""}
-              onChange={(e) => onPatch({ dataAbertura: e.target.value || null })}
-              className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              Data prevista de fechamento
-            </span>
-            <input
-              type="date"
-              disabled={!canWrite}
-              value={cfg.dataPrevistaFechamento ?? ""}
-              onChange={(e) => onPatch({ dataPrevistaFechamento: e.target.value || null })}
-              className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
-            />
-          </label>
+    <Section
+      title="SLA / Prazo de Fechamento"
+      subtitle="Centro de acompanhamento operacional da vaga — datas, prazos e responsáveis"
+    >
+      <div className={`card-elev p-5 space-y-4 ${st === "atraso" ? "border-l-4 border-l-danger" : st === "proximo" ? "border-l-4 border-l-warn" : ""}`}>
+        {/* Ações */}
+        <div className="flex flex-wrap items-center gap-3 justify-between">
+          <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${stTone[st]}`}>
+            {stLabel[st]}
+          </span>
+          <div className="flex items-center gap-2">
+            {encerrada && vaga.statusVaga && (
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium">
+                {vaga.statusVaga}{vaga.dataFechamento ? ` · ${vaga.dataFechamento}` : ""}
+              </span>
+            )}
+            {canWrite && !encerrada && (
+              <Button variant="outline" size="sm" onClick={onOpenEncerrar}>
+                <XCircle className="h-3.5 w-3.5 mr-1" /> Fechar vaga
+              </Button>
+            )}
+          </div>
         </div>
+
+        {/* Datas */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <DateField
+            label="Data de abertura"
+            value={vaga.dataAbertura ?? cfg.dataAbertura ?? ""}
+            disabled={!canWrite}
+            onChange={(v) => { setVagaDates({ dataAbertura: v || null }); onPatch({ dataAbertura: v || null }); }}
+          />
+          <DateField
+            label="Data prevista de fechamento"
+            value={cfg.dataPrevistaFechamento ?? ""}
+            disabled={!canWrite}
+            onChange={(v) => onPatch({ dataPrevistaFechamento: v || null })}
+          />
+          <DateField
+            label="Data prevista shortlist"
+            value={vaga.dataPrevistaShortlist ?? ""}
+            disabled={!canWrite}
+            onChange={(v) => setVagaDates({ dataPrevistaShortlist: v || null })}
+          />
+          <DateField
+            label="Data envio shortlist"
+            value={vaga.dataEnvioShortlist ?? ""}
+            disabled={!canWrite}
+            onChange={(v) => setVagaDates({ dataEnvioShortlist: v || null })}
+          />
+        </div>
+
+        {/* KPIs */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <Kpi label="SLA em dias" value={total != null ? `${total}d` : "—"} />
+          <Kpi label="SLA esperado" value={total != null ? `${total}d` : "—"} />
           <Kpi label="Dias em aberto" value={aberto != null ? `${aberto}d` : "—"} />
           <Kpi
             label="Dias restantes"
@@ -924,20 +961,31 @@ function SlaBlock({
             tone={rest != null && rest < 0 ? "danger" : rest != null && rest <= 5 ? "warn" : "info"}
           />
           <div className="rounded-lg border border-border p-3">
-            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              Status do SLA
-            </div>
-            <span
-              className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${stTone[st]}`}
-            >
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Status do SLA</div>
+            <span className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${stTone[st]}`}>
               {stLabel[st]}
             </span>
           </div>
         </div>
+
+        {/* Responsáveis adicionais */}
+        <ResponsaveisSecundariosPanel
+          vaga={vaga}
+          canManage={canManageAccess}
+          onAdd={onAddResponsavel}
+          onRemove={onRemoveResponsavel}
+        />
+
+        {vaga.motivoFechamento && (
+          <div className="text-xs text-muted-foreground">
+            <strong>Motivo do encerramento:</strong> {vaga.motivoFechamento}
+          </div>
+        )}
       </div>
     </Section>
   );
 }
+
 
 function InfoNum({
   label,
