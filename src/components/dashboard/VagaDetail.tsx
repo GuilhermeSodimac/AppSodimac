@@ -601,6 +601,32 @@ function Meta({
   );
 }
 
+function HealthCell({
+  label,
+  value,
+  tone = "default",
+}: {
+  label: string;
+  value: React.ReactNode;
+  tone?: "default" | "success" | "danger" | "warn" | "info";
+}) {
+  const dot =
+    tone === "success" ? "bg-emerald-400"
+    : tone === "danger" ? "bg-red-400"
+    : tone === "warn" ? "bg-amber-400"
+    : tone === "info" ? "bg-sky-400"
+    : "bg-white/40";
+  return (
+    <div className="rounded-lg bg-white/5 border border-white/10 px-3 py-2">
+      <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60">
+        <span className={`h-1.5 w-1.5 rounded-full ${dot}`} /> {label}
+      </div>
+      <div className="mt-1 text-sm font-semibold text-white truncate">{value}</div>
+    </div>
+  );
+}
+
+
 function SelectChip({
   label,
   value,
