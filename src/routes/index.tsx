@@ -7,7 +7,7 @@ import { useFilters, filtraVagasPorResponsavel, filtraVagasPorSituacao } from "@
 import { useProfiles } from "@/lib/profiles-store";
 import { Consolidado } from "@/components/dashboard/Consolidado";
 import { VagaDetail } from "@/components/dashboard/VagaDetail";
-import { PlanoAcao } from "@/components/dashboard/PlanoAcao";
+
 
 import { AdminUsers } from "@/components/dashboard/AdminUsers";
 import { Configuracoes } from "@/components/dashboard/Configuracoes";
@@ -92,7 +92,7 @@ function Page() {
               onGoToImportacao={() => setView({ kind: "importacao" })}
             />
           )}
-          {view.kind === "plano" && <PlanoAcao vagas={vagasFiltradas} />}
+          
           {view.kind === "importacao" && <ImportacaoPage vagasFiltradas={vagasFiltradas} />}
           {view.kind === "mapeamento" && <MapeamentoGeral vagas={vagasFiltradas} />}
           {view.kind === "kanban" && <KanbanVagas vagas={vagasFiltradas} />}

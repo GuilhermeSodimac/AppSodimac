@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Search, ChevronRight, LayoutDashboard, ListChecks, Upload, Users, Settings, KanbanSquare, Table2 } from "lucide-react";
+import { Search, ChevronRight, LayoutDashboard, Upload, Users, Settings, KanbanSquare, Table2 } from "lucide-react";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useFilters, normalizaResponsavel } from "@/lib/filter-store";
 import { ativos } from "@/lib/vagas-data";
@@ -10,7 +10,6 @@ export type ViewKey =
   | { kind: "vaga"; id: string }
   | { kind: "mapeamento" }
   | { kind: "kanban" }
-  | { kind: "plano" }
   | { kind: "importacao" }
   | { kind: "admin" }
   | { kind: "config" };
@@ -19,7 +18,6 @@ const NAV: { id: ViewKey["kind"]; label: string; icon: React.ComponentType<{ cla
   { id: "vagas", label: "Gestão de Vagas", icon: LayoutDashboard },
   { id: "kanban", label: "Kanban de Vagas", icon: KanbanSquare },
   { id: "mapeamento", label: "Mapeamento Geral", icon: Table2 },
-  { id: "plano", label: "Plano de Ação", icon: ListChecks },
   { id: "importacao", label: "Importação", icon: Upload },
   { id: "admin", label: "Administração", icon: Users },
   { id: "config", label: "Parâmetros do Sistema", icon: Settings },
