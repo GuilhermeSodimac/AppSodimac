@@ -75,6 +75,7 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
               <th className="px-4 py-3 text-right">Desc.</th>
               <th className="px-4 py-3 text-right">Sem ret.</th>
               <th className="px-4 py-3 text-right">Pretensão med.</th>
+              <th className="px-4 py-3 text-left">SLA</th>
               <th className="px-4 py-3 text-left">Próximo passo</th>
               <th className="px-4 py-3"></th>
             </tr>
