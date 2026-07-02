@@ -457,6 +457,7 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
                   vaga={v}
                   onOpen={onOpenVaga ? () => onOpenVaga(v.id) : undefined}
                   canDelete={isWriter && modo}
+                  canClose={isWriter}
                 />
               ))}
             </div>
