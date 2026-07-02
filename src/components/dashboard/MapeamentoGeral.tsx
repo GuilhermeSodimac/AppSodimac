@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { Search, Download, Users, Plus, Upload, Trash2, Pencil, ExternalLink } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Search, Download, Users, Plus, Upload, Trash2, Pencil, ExternalLink, X, ChevronDown } from "lucide-react";
 import * as XLSX from "xlsx";
 import type { Candidato } from "@/lib/vagas-data";
 import type { Vaga } from "@/lib/vagas-store";
@@ -15,7 +15,18 @@ import { CandidatoDialog, type VagaOption } from "./CandidatoDialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
+const SEM_MOTIVO = "__sem_motivo__";
+function isMotivoVazio(m?: string | null) {
+  const s = (m ?? "").trim().toLowerCase();
+  return !s || s === "—" || s === "-" || s === "não informado" || s === "nao informado" || s === "não informou motivo";
+}
+function brl(n: number) {
+  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+}
 
 type Row = {
   vagaId: string;
@@ -29,7 +40,7 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
   const profiles = useProfiles((s) => s.profiles);
   const { isWriter, isRecruiter, userId, email } = useAuth();
   const { addCandidato, updateCandidato, removeCandidato, appendCandidatosToVaga } = useVagasStore();
-  const { statusOptionsFor } = useLists();
+  const { statusOptionsFor, motivoOptionsFor } = useLists();
 
   // Vagas em que o usuário pode escrever (recrutador → só responsável)
   const vagasEscrita = useMemo(
@@ -55,28 +66,45 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
   const [fResp, setFResp] = useState("todos");
   const [fStatus, setFStatus] = useState("todos");
   const [fCat, setFCat] = useState<"todos" | "ativo" | "sem_retorno" | "descartado" | "contratado">("todos");
+  const [fMotivos, setFMotivos] = useState<Set<string>>(new Set());
+  const [fPretMin, setFPretMin] = useState<number | undefined>(undefined);
+  const [fPretMax, setFPretMax] = useState<number | undefined>(undefined);
   const [sel, setSel] = useState<Set<string>>(new Set());
 
   const optVagas = useMemo(() => Array.from(new Set(rows.map((r) => r.vagaNome))).sort(), [rows]);
   const optResp = useMemo(() => Array.from(new Set(rows.map((r) => r.responsavel))).sort(), [rows]);
   const usedStatus = useMemo(() => Array.from(new Set(rows.map((r) => r.cand.status).filter(Boolean))) as string[], [rows]);
   const statusOptions = useMemo(() => statusOptionsFor(usedStatus), [statusOptionsFor, usedStatus]);
+  const usedMotivos = useMemo(() => Array.from(new Set(rows.map((r) => r.cand.motivo).filter(Boolean))) as string[], [rows]);
+  const motivoOptions = useMemo(() => motivoOptionsFor(usedMotivos), [motivoOptionsFor, usedMotivos]);
 
   const filtradas = useMemo(() => {
     const term = q.trim().toLowerCase();
+    const hasPret = fPretMin != null || fPretMax != null;
+    const hasMotivo = fMotivos.size > 0;
     return rows.filter((r) => {
       const c = r.cand;
       if (term) {
-        const hay = [c.nome, c.cargo_atual, c.telefone, c.email, c.linkedin].join(" ").toLowerCase();
+        const hay = [c.nome, c.cargo_atual, c.telefone, c.email, c.linkedin, c.observacoes].join(" ").toLowerCase();
         if (!hay.includes(term)) return false;
       }
       if (fVaga !== "todos" && r.vagaNome !== fVaga) return false;
       if (fResp !== "todos" && r.responsavel !== fResp) return false;
       if (fStatus !== "todos" && c.status !== fStatus) return false;
       if (fCat !== "todos" && r.categoria !== fCat) return false;
+      if (hasMotivo) {
+        const vazio = isMotivoVazio(c.motivo);
+        const match = (vazio && fMotivos.has(SEM_MOTIVO)) || (!vazio && fMotivos.has((c.motivo ?? "").trim()));
+        if (!match) return false;
+      }
+      if (hasPret) {
+        if (c.pretensao == null || !Number.isFinite(c.pretensao)) return false;
+        if (fPretMin != null && c.pretensao < fPretMin) return false;
+        if (fPretMax != null && c.pretensao > fPretMax) return false;
+      }
       return true;
     });
-  }, [rows, q, fVaga, fResp, fStatus, fCat]);
+  }, [rows, q, fVaga, fResp, fStatus, fCat, fMotivos, fPretMin, fPretMax]);
 
   const [page, setPage] = useState(0);
   const PER = 50;
@@ -225,36 +253,70 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
         </div>
       </div>
 
-      <div className="card-elev p-3 flex flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-          <input
-            value={q}
-            onChange={(e) => { setQ(e.target.value); setPage(0); }}
-            placeholder="Buscar por nome, cargo, contato…"
-            className="w-full rounded-md border border-input bg-background pl-8 pr-2 py-1.5 text-xs outline-none focus:border-primary"
+      <div className="card-elev p-3 space-y-2">
+        <div className="flex flex-wrap gap-2 items-center">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+            <input
+              value={q}
+              onChange={(e) => { setQ(e.target.value); setPage(0); }}
+              placeholder="Buscar por nome, cargo, contato, WhatsApp, LinkedIn ou observações…"
+              className="w-full rounded-md border border-input bg-background pl-8 pr-2 py-1.5 text-xs outline-none focus:border-primary"
+            />
+          </div>
+          <select value={fVaga} onChange={(e) => { setFVaga(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
+            <option value="todos">Todas as vagas</option>
+            {optVagas.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+          <select value={fResp} onChange={(e) => { setFResp(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
+            <option value="todos">Todos responsáveis</option>
+            {optResp.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+          <select value={fStatus} onChange={(e) => { setFStatus(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
+            <option value="todos">Todos status</option>
+            {statusOptions.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+          <select value={fCat} onChange={(e) => { setFCat(e.target.value as typeof fCat); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
+            <option value="todos">Todas categorias</option>
+            <option value="ativo">Ativos</option>
+            <option value="sem_retorno">Sem retorno</option>
+            <option value="descartado">Descartados</option>
+            <option value="contratado">Contratados</option>
+          </select>
+          <MotivoMultiSelect
+            options={motivoOptions}
+            selected={fMotivos}
+            onChange={(s) => { setFMotivos(s); setPage(0); }}
           />
+          <CurrencyMiniInput placeholder="De: R$" value={fPretMin} onChange={(v) => { setFPretMin(v); setPage(0); }} />
+          <CurrencyMiniInput placeholder="Até: R$" value={fPretMax} onChange={(v) => { setFPretMax(v); setPage(0); }} />
+          <div className="text-xs text-muted-foreground ml-auto">{filtradas.length} de {rows.length}</div>
         </div>
-        <select value={fVaga} onChange={(e) => { setFVaga(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
-          <option value="todos">Todas as vagas</option>
-          {optVagas.map((v) => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <select value={fResp} onChange={(e) => { setFResp(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
-          <option value="todos">Todos responsáveis</option>
-          {optResp.map((v) => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <select value={fStatus} onChange={(e) => { setFStatus(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
-          <option value="todos">Todos status</option>
-          {statusOptions.map((v) => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <select value={fCat} onChange={(e) => { setFCat(e.target.value as typeof fCat); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
-          <option value="todos">Todas categorias</option>
-          <option value="ativo">Ativos</option>
-          <option value="sem_retorno">Sem retorno</option>
-          <option value="descartado">Descartados</option>
-          <option value="contratado">Contratados</option>
-        </select>
-        <div className="text-xs text-muted-foreground ml-auto">{filtradas.length} de {rows.length}</div>
+        {(fMotivos.size > 0 || fPretMin != null || fPretMax != null || q || fVaga !== "todos" || fResp !== "todos" || fStatus !== "todos" || fCat !== "todos") && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            {Array.from(fMotivos).map((m) => (
+              <Chip key={m} label={`Motivo: ${m === SEM_MOTIVO ? "Sem motivo informado" : m}`} onRemove={() => {
+                const n = new Set(fMotivos); n.delete(m); setFMotivos(n); setPage(0);
+              }} />
+            ))}
+            {(fPretMin != null || fPretMax != null) && (
+              <Chip
+                label={
+                  fPretMin != null && fPretMax != null
+                    ? `Pretensão entre ${brl(fPretMin)} e ${brl(fPretMax)}`
+                    : fPretMin != null
+                      ? `Pretensão a partir de ${brl(fPretMin)}`
+                      : `Pretensão até ${brl(fPretMax!)}`
+                }
+                onRemove={() => { setFPretMin(undefined); setFPretMax(undefined); setPage(0); }}
+              />
+            )}
+            <Button variant="ghost" size="sm" className="h-7 text-xs ml-auto" onClick={() => {
+              setQ(""); setFVaga("todos"); setFResp("todos"); setFStatus("todos"); setFCat("todos");
+              setFMotivos(new Set()); setFPretMin(undefined); setFPretMax(undefined); setPage(0);
+            }}>Limpar filtros</Button>
+          </div>
+        )}
       </div>
 
       {sel.size > 0 && (
@@ -398,5 +460,88 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary text-[11px] px-2 py-0.5">
+      {label}
+      <button type="button" onClick={onRemove} className="hover:bg-primary/20 rounded-full p-0.5" aria-label="Remover filtro">
+        <X className="h-3 w-3" />
+      </button>
+    </span>
+  );
+}
+
+function MotivoMultiSelect({
+  options, selected, onChange,
+}: { options: string[]; selected: Set<string>; onChange: (s: Set<string>) => void }) {
+  const items = [{ key: SEM_MOTIVO, label: "Sem motivo informado" }, ...options.map((o) => ({ key: o, label: o }))];
+  const count = selected.size;
+  function toggle(k: string) {
+    const n = new Set(selected);
+    if (n.has(k)) n.delete(k); else n.add(k);
+    onChange(n);
+  }
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2 py-1.5 text-xs hover:bg-muted/40"
+        >
+          {count === 0 ? "Todos os motivos" : `${count} motivo(s)`}
+          <ChevronDown className="h-3 w-3 opacity-60" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-64 p-2 max-h-72 overflow-auto">
+        <div className="flex items-center justify-between px-1 pb-2">
+          <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Motivo do descarte</span>
+          {count > 0 && (
+            <button type="button" className="text-[11px] text-primary hover:underline" onClick={() => onChange(new Set())}>
+              limpar
+            </button>
+          )}
+        </div>
+        <div className="space-y-1">
+          {items.map((it) => (
+            <label key={it.key} className="flex items-center gap-2 rounded px-1 py-1 hover:bg-muted/40 cursor-pointer text-xs">
+              <Checkbox checked={selected.has(it.key)} onCheckedChange={() => toggle(it.key)} />
+              <span>{it.label}</span>
+            </label>
+          ))}
+          {items.length === 1 && (
+            <div className="text-[11px] text-muted-foreground px-1 py-2">Nenhum motivo cadastrado.</div>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function parseBRLInput(raw: string): number | undefined {
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return undefined;
+  const n = parseInt(digits, 10);
+  return Number.isFinite(n) ? n : undefined;
+}
+function CurrencyMiniInput({
+  value, onChange, placeholder,
+}: { value: number | undefined; onChange: (v: number | undefined) => void; placeholder?: string }) {
+  const [txt, setTxt] = useState<string>(value != null ? brl(value) : "");
+  useEffect(() => { setTxt(value != null ? brl(value) : ""); }, [value]);
+  return (
+    <Input
+      inputMode="numeric"
+      placeholder={placeholder}
+      value={txt}
+      onChange={(e) => {
+        const n = parseBRLInput(e.target.value);
+        setTxt(n != null ? brl(n) : "");
+        onChange(n);
+      }}
+      className="h-8 w-28 text-xs"
+    />
   );
 }
