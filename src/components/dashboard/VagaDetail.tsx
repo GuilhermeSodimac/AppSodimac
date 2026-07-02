@@ -210,17 +210,23 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
               : "info"
             } />
             <HealthCell label="Dias em aberto" value={dias != null ? `${dias}d` : "—"} tone={
-              sla === "em_atraso" ? "danger" : "default"
+              slaClose === "atraso" ? "danger" : slaClose === "proximo" ? "warn" : "default"
             } />
-            <HealthCell label="SLA" value={
-              sla === "em_atraso" ? "Em atraso"
-              : sla === "no_prazo" ? "No prazo"
-              : sla === "encerrada" ? "Encerrada"
-              : "Sem prazo"
-            } tone={sla === "em_atraso" ? "danger" : sla === "no_prazo" ? "success" : "default"} />
+            <HealthCell
+              label="SLA de fechamento"
+              value={`${slaCloseIcon} ${slaCloseLabel}`}
+              tone={slaClose === "atraso" ? "danger" : slaClose === "proximo" ? "warn" : slaClose === "dentro" ? "success" : "default"}
+            />
             <HealthCell label="Data de abertura" value={vaga.dataAbertura ?? cfg.dataAbertura ?? "—"} />
             <HealthCell label="Previsão fechamento" value={cfg.dataPrevistaFechamento ?? "—"} />
           </div>
+
+          {slaClose === "atraso" && !encerrada && (
+            <div className="mt-4 rounded-lg border border-red-400/40 bg-red-500/15 px-4 py-3 flex items-center gap-2 text-sm font-semibold text-white">
+              <span className="text-lg">🔴</span>
+              Vaga em atraso — prazo de fechamento vencido{typeof rest === "number" ? ` há ${Math.abs(rest)} dia(s)` : ""}. Reveja o SLA abaixo.
+            </div>
+          )}
         </div>
       </EditableCard>
 
