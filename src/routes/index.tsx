@@ -12,6 +12,8 @@ import { PlanoAcao } from "@/components/dashboard/PlanoAcao";
 import { AdminUsers } from "@/components/dashboard/AdminUsers";
 import { Configuracoes } from "@/components/dashboard/Configuracoes";
 import { ImportacaoPage } from "@/components/dashboard/ImportacaoPage";
+import { MapeamentoGeral } from "@/components/dashboard/MapeamentoGeral";
+import { KanbanVagas } from "@/components/dashboard/KanbanVagas";
 import { AppSidebar, type ViewKey } from "@/components/dashboard/AppSidebar";
 import { GlobalFilters } from "@/components/dashboard/GlobalFilters";
 import { NovaVagaDialog } from "@/components/dashboard/NovaVagaDialog";
