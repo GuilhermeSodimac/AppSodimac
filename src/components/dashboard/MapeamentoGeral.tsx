@@ -462,3 +462,86 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
     </div>
   );
 }
+
+function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary text-[11px] px-2 py-0.5">
+      {label}
+      <button type="button" onClick={onRemove} className="hover:bg-primary/20 rounded-full p-0.5" aria-label="Remover filtro">
+        <X className="h-3 w-3" />
+      </button>
+    </span>
+  );
+}
+
+function MotivoMultiSelect({
+  options, selected, onChange,
+}: { options: string[]; selected: Set<string>; onChange: (s: Set<string>) => void }) {
+  const items = [{ key: SEM_MOTIVO, label: "Sem motivo informado" }, ...options.map((o) => ({ key: o, label: o }))];
+  const count = selected.size;
+  function toggle(k: string) {
+    const n = new Set(selected);
+    if (n.has(k)) n.delete(k); else n.add(k);
+    onChange(n);
+  }
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2 py-1.5 text-xs hover:bg-muted/40"
+        >
+          {count === 0 ? "Todos os motivos" : `${count} motivo(s)`}
+          <ChevronDown className="h-3 w-3 opacity-60" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-64 p-2 max-h-72 overflow-auto">
+        <div className="flex items-center justify-between px-1 pb-2">
+          <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Motivo do descarte</span>
+          {count > 0 && (
+            <button type="button" className="text-[11px] text-primary hover:underline" onClick={() => onChange(new Set())}>
+              limpar
+            </button>
+          )}
+        </div>
+        <div className="space-y-1">
+          {items.map((it) => (
+            <label key={it.key} className="flex items-center gap-2 rounded px-1 py-1 hover:bg-muted/40 cursor-pointer text-xs">
+              <Checkbox checked={selected.has(it.key)} onCheckedChange={() => toggle(it.key)} />
+              <span>{it.label}</span>
+            </label>
+          ))}
+          {items.length === 1 && (
+            <div className="text-[11px] text-muted-foreground px-1 py-2">Nenhum motivo cadastrado.</div>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function parseBRLInput(raw: string): number | undefined {
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return undefined;
+  const n = parseInt(digits, 10);
+  return Number.isFinite(n) ? n : undefined;
+}
+function CurrencyMiniInput({
+  value, onChange, placeholder,
+}: { value: number | undefined; onChange: (v: number | undefined) => void; placeholder?: string }) {
+  const [txt, setTxt] = useState<string>(value != null ? brl(value) : "");
+  useEffect(() => { setTxt(value != null ? brl(value) : ""); }, [value]);
+  return (
+    <Input
+      inputMode="numeric"
+      placeholder={placeholder}
+      value={txt}
+      onChange={(e) => {
+        const n = parseBRLInput(e.target.value);
+        setTxt(n != null ? brl(n) : "");
+        onChange(n);
+      }}
+      className="h-8 w-28 text-xs"
+    />
+  );
+}
