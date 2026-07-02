@@ -5,7 +5,17 @@ import { useFilters, listaResponsaveisDeProfiles, RH_TODOS, contaSituacoes, type
 import { useProfiles } from "@/lib/profiles-store";
 import type { Vaga } from "@/lib/vagas-store";
 
-export function GlobalFilters() {
+export function GlobalFilters({ vagasAcessiveis }: { vagasAcessiveis: Vaga[] }) {
+  const situacao = useFilters((s) => s.situacaoVaga);
+  const setSituacao = useFilters((s) => s.setSituacaoVaga);
+  const counts = useMemo(() => contaSituacoes(vagasAcessiveis), [vagasAcessiveis]);
+  const situacoes: { id: SituacaoVaga; label: string; count: number }[] = [
+    { id: "ativas", label: "Ativas", count: counts.ativa },
+    { id: "todas", label: "Todas", count: vagasAcessiveis.length },
+    { id: "congeladas", label: "Congeladas", count: counts.congelada },
+    { id: "canceladas", label: "Canceladas", count: counts.cancelada },
+    { id: "finalizadas", label: "Finalizadas", count: counts.finalizada },
+  ];
   const responsavel = useFilters((s) => s.responsavelRH);
   const setResponsavel = useFilters((s) => s.setResponsavelRH);
   const modo = useFilters((s) => s.modoEdicao);
