@@ -1,17 +1,18 @@
 import { useMemo, useState } from "react";
-import { Upload, Download, Pencil, Search, Plus, Trash2, X, ExternalLink } from "lucide-react";
+import { Upload, Download, Pencil, Search, Plus, Trash2, X, ExternalLink, XCircle } from "lucide-react";
 import {
   contarPorStatus, ativos, descartados, semRetorno, estatPretensao,
   contarNaoInformouMotivo, STATUS_COR, formatBRLCompact,
+  slaStatus, diasEmAberto, diasAteShortlist,
 } from "@/lib/vagas-data";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useAuth } from "@/lib/auth-store";
 import { useFilters, RH_TODOS, listaResponsaveisDeProfiles, nomeResponsavel, normalizaResponsavel } from "@/lib/filter-store";
 import { useProfiles } from "@/lib/profiles-store";
 import { downloadTemplate } from "@/lib/xlsx-utils";
-import { EditableText } from "./primitives";
 import { Button } from "@/components/ui/button";
 import { NovaVagaDialog } from "./NovaVagaDialog";
+import { EncerrarVagaDialog, SlaBadge } from "./EncerrarVagaDialog";
 
 type Props = {
   vagas: Vaga[];
