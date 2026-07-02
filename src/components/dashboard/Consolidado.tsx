@@ -360,8 +360,42 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
           )}
         </div>
 
-        {/* KPI strip — inside header card, sober separator */}
+        {/* Resumo de Situação das Vagas — sempre baseado no escopo acessível, não no filtro */}
+        <div className="border-t border-border bg-background/60 px-6 py-4 md:px-8">
+          <div className="flex items-center justify-between mb-2.5">
+            <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+              Resumo de Situação das Vagas
+            </div>
+            <div className="text-[10px] text-muted-foreground">Clique para filtrar</div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            {([
+              { id: "ativas" as SituacaoVaga, label: "Ativas", value: resumoSituacao.ativa, tone: "text-success" },
+              { id: "congeladas" as SituacaoVaga, label: "Congeladas", value: resumoSituacao.congelada, tone: "text-info" },
+              { id: "canceladas" as SituacaoVaga, label: "Canceladas", value: resumoSituacao.cancelada, tone: "text-danger" },
+              { id: "finalizadas" as SituacaoVaga, label: "Finalizadas", value: resumoSituacao.finalizada, tone: "text-foreground" },
+              { id: "todas" as SituacaoVaga, label: "Todas", value: escopoAcessivel.length, tone: "text-foreground" },
+            ]).map((s) => {
+              const active = situacaoAtual === s.id;
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => setSituacaoVaga(s.id)}
+                  className={`rounded-lg border px-3 py-2 text-left transition ${active ? "border-primary bg-primary/5 shadow-sm" : "border-border bg-card hover:border-primary/40"}`}
+                >
+                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{s.label}</div>
+                  <div className={`mt-0.5 text-lg font-bold tabular-nums ${s.tone}`}>{s.value}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* KPI strip — Indicadores das Vagas Exibidas */}
         <div className="border-t border-border bg-muted/30 px-6 py-5 md:px-8">
+          <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+            Indicadores das Vagas Exibidas — {situacaoAtual === "ativas" ? "Ativas" : situacaoAtual === "todas" ? "Todas" : situacaoAtual === "congeladas" ? "Congeladas" : situacaoAtual === "canceladas" ? "Canceladas" : "Finalizadas"}
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
             <KpiBox label="Total de vagas" value={vagasFiltradas.length} />
             <KpiBox label="Vagas críticas" value={criticas} tone="danger" />
@@ -372,12 +406,9 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
             <KpiBox label="Pretensão mediana" value={pretensaoMediana} tone="info" />
             <KpiBox label="Conversão p/ entrev." value={conversao} tone="info" />
           </div>
-          <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+          <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
             <KpiBox label="Abertas" value={abertas.length} />
             <KpiBox label="Em atraso" value={emAtraso} tone="danger" />
-            <KpiBox label="Finalizadas" value={finalizadas} tone="success" />
-            <KpiBox label="Congeladas" value={congeladas} tone="warn" />
-            <KpiBox label="Canceladas" value={canceladas} tone="danger" />
             <KpiBox label="Tempo médio aberto" value={tempoMedioAberto != null ? `${tempoMedioAberto}d` : "—"} />
             <KpiBox label="Tempo médio shortlist" value={tempoMedioShort != null ? `${tempoMedioShort}d` : "—"} />
             <KpiBox label="Não informou motivo" value={naoInformouMotivo} tone="warn" />
