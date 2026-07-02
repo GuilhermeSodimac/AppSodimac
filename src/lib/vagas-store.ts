@@ -187,6 +187,12 @@ type Row = {
   overrides: Overrides;
   ordem: number;
   responsavel_user_id?: string | null;
+  status_vaga?: string | null;
+  data_abertura?: string | null;
+  data_prevista_shortlist?: string | null;
+  data_envio_shortlist?: string | null;
+  data_fechamento?: string | null;
+  motivo_fechamento?: string | null;
 };
 
 function rowToVaga(r: Row): Vaga {
@@ -200,6 +206,12 @@ function rowToVaga(r: Row): Vaga {
     overrides: r.overrides ?? {},
     ordem: r.ordem ?? 0,
     responsavelUserId: r.responsavel_user_id ?? null,
+    statusVaga: (r.status_vaga as StatusVaga) ?? null,
+    dataAbertura: r.data_abertura ?? null,
+    dataPrevistaShortlist: r.data_prevista_shortlist ?? null,
+    dataEnvioShortlist: r.data_envio_shortlist ?? null,
+    dataFechamento: r.data_fechamento ?? null,
+    motivoFechamento: r.motivo_fechamento ?? null,
   };
 }
 
