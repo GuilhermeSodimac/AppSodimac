@@ -1,47 +1,50 @@
-import { useMemo, useState } from "react";
-import { Search, Download, Users } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Search, Download, Users, Plus, Upload, Trash2, Pencil, ExternalLink } from "lucide-react";
 import * as XLSX from "xlsx";
+import type { Candidato } from "@/lib/vagas-data";
 import type { Vaga } from "@/lib/vagas-store";
+import { useVagasStore } from "@/lib/vagas-store";
+import { useAuth } from "@/lib/auth-store";
 import { classifyStatus } from "@/lib/vagas-data";
 import { nomeResponsavel } from "@/lib/filter-store";
 import { useProfiles } from "@/lib/profiles-store";
+import { useLists } from "@/lib/lists-store";
+import { parseXlsxForVaga } from "@/lib/xlsx-utils";
+import { detectDuplicates } from "@/lib/candidato-schema";
+import { CandidatoDialog, type VagaOption } from "./CandidatoDialog";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 
 type Row = {
   vagaId: string;
   vagaNome: string;
   responsavel: string;
-  nome: string;
-  cargo: string;
-  etapa: string;
-  status: string;
+  cand: Candidato;
   categoria: string;
-  origem: string;
-  observacoes: string;
-  data: string;
 };
 
-export function MapeamentoGeral({ vagas }: { vagas: Vaga[] }) {
+export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVaga?: (id: string) => void }) {
   const profiles = useProfiles((s) => s.profiles);
+  const { isWriter, isRecruiter, userId, email } = useAuth();
+  const { addCandidato, updateCandidato, removeCandidato, appendCandidatosToVaga } = useVagasStore();
+  const { statusOptionsFor } = useLists();
+
+  // Vagas em que o usuário pode escrever (recrutador → só responsável)
+  const vagasEscrita = useMemo(
+    () => vagas.filter((v) => !isRecruiter || (v.responsavelUserId === userId)),
+    [vagas, isRecruiter, userId],
+  );
+  const vagaOptions: VagaOption[] = vagasEscrita.map((v) => ({ id: v.id, nome: v.nome }));
 
   const rows: Row[] = useMemo(() => {
     const out: Row[] = [];
     for (const v of vagas) {
       const resp = nomeResponsavel(v, profiles);
       for (const c of v.candidatos) {
-        const cat = classifyStatus(c.status);
-        out.push({
-          vagaId: v.id,
-          vagaNome: v.nome,
-          responsavel: resp,
-          nome: c.nome ?? "—",
-          cargo: c.cargo_atual ?? "—",
-          etapa: c.etapa ?? c.status ?? "—",
-          status: c.status ?? "—",
-          categoria: cat,
-          origem: c.fonte ?? "—",
-          observacoes: c.observacoes ?? "",
-          data: c.data_ultimo_retorno ?? c.data_abordagem ?? "",
-        });
+        if (!c.id) continue;
+        out.push({ vagaId: v.id, vagaNome: v.nome, responsavel: resp, cand: c, categoria: classifyStatus(c.status) });
       }
     }
     return out;
@@ -52,18 +55,24 @@ export function MapeamentoGeral({ vagas }: { vagas: Vaga[] }) {
   const [fResp, setFResp] = useState("todos");
   const [fStatus, setFStatus] = useState("todos");
   const [fCat, setFCat] = useState<"todos" | "ativo" | "sem_retorno" | "descartado" | "contratado">("todos");
+  const [sel, setSel] = useState<Set<string>>(new Set());
 
   const optVagas = useMemo(() => Array.from(new Set(rows.map((r) => r.vagaNome))).sort(), [rows]);
   const optResp = useMemo(() => Array.from(new Set(rows.map((r) => r.responsavel))).sort(), [rows]);
-  const optStatus = useMemo(() => Array.from(new Set(rows.map((r) => r.status))).sort(), [rows]);
+  const usedStatus = useMemo(() => Array.from(new Set(rows.map((r) => r.cand.status).filter(Boolean))) as string[], [rows]);
+  const statusOptions = useMemo(() => statusOptionsFor(usedStatus), [statusOptionsFor, usedStatus]);
 
   const filtradas = useMemo(() => {
     const term = q.trim().toLowerCase();
     return rows.filter((r) => {
-      if (term && !r.nome.toLowerCase().includes(term) && !r.cargo.toLowerCase().includes(term)) return false;
+      const c = r.cand;
+      if (term) {
+        const hay = [c.nome, c.cargo_atual, c.telefone, c.email, c.linkedin].join(" ").toLowerCase();
+        if (!hay.includes(term)) return false;
+      }
       if (fVaga !== "todos" && r.vagaNome !== fVaga) return false;
       if (fResp !== "todos" && r.responsavel !== fResp) return false;
-      if (fStatus !== "todos" && r.status !== fStatus) return false;
+      if (fStatus !== "todos" && c.status !== fStatus) return false;
       if (fCat !== "todos" && r.categoria !== fCat) return false;
       return true;
     });
@@ -74,11 +83,95 @@ export function MapeamentoGeral({ vagas }: { vagas: Vaga[] }) {
   const totalPages = Math.max(1, Math.ceil(filtradas.length / PER));
   const pagina = filtradas.slice(page * PER, (page + 1) * PER);
 
+  // Dialog state
+  const [dlg, setDlg] = useState<null | { mode: "add" | "edit"; vagaId?: string; cand?: Candidato }>(null);
+  const [dlgVagaId, setDlgVagaId] = useState<string>("");
+
+  // Import
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [importState, setImportState] = useState<null | { candidatos: Candidato[]; vagaId: string }>(null);
+
+  function canWriteVaga(vagaId: string) {
+    return isWriter && vagasEscrita.some((v) => v.id === vagaId);
+  }
+
   function exportar() {
-    const ws = XLSX.utils.json_to_sheet(filtradas);
+    const data = filtradas.map((r) => ({
+      Vaga: r.vagaNome, Responsavel: r.responsavel, Nome: r.cand.nome ?? "",
+      Status: r.cand.status ?? "", Etapa: r.cand.etapa ?? "",
+      Cargo: r.cand.cargo_atual ?? "", Empresa: r.cand.empresa_atual ?? "",
+      Telefone: r.cand.telefone ?? "", Email: r.cand.email ?? "",
+      LinkedIn: r.cand.linkedin ?? "", Pretensao: r.cand.pretensao ?? "",
+      Motivo: r.cand.motivo ?? "", Observacoes: r.cand.observacoes ?? "",
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Mapeamento");
     XLSX.writeFile(wb, `mapeamento-geral-${Date.now()}.xlsx`);
+  }
+
+  function openAdd() {
+    setDlgVagaId(vagaOptions[0]?.id ?? "");
+    setDlg({ mode: "add" });
+  }
+
+  function openEdit(vagaId: string, cand: Candidato) {
+    setDlgVagaId(vagaId);
+    setDlg({ mode: "edit", vagaId, cand });
+  }
+
+  async function saveDlg(c: Candidato) {
+    if (dlg?.mode === "add") {
+      if (!dlgVagaId) return;
+      await addCandidato(dlgVagaId, c);
+    } else if (dlg?.mode === "edit" && dlg.vagaId && c.id) {
+      await updateCandidato(dlg.vagaId, c.id, c, email ?? undefined);
+    }
+  }
+
+  async function deleteDlg() {
+    if (dlg?.mode === "edit" && dlg.vagaId && dlg.cand?.id) {
+      await removeCandidato(dlg.vagaId, dlg.cand.id);
+    }
+  }
+
+  async function onImportFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const r = await parseXlsxForVaga(f);
+      setImportState({ candidatos: r.candidatos, vagaId: vagaOptions[0]?.id ?? "" });
+    } catch (err) {
+      alert(`Erro ao ler planilha: ${(err as Error).message}`);
+    } finally {
+      e.target.value = "";
+    }
+  }
+
+  async function confirmImport() {
+    if (!importState || !importState.vagaId) return;
+    await appendCandidatosToVaga(importState.vagaId, importState.candidatos);
+    setImportState(null);
+  }
+
+  // Bulk actions
+  const selRows = useMemo(() => filtradas.filter((r) => sel.has(r.cand.id!)), [filtradas, sel]);
+  const canBulk = selRows.length > 0 && selRows.every((r) => canWriteVaga(r.vagaId));
+
+  async function bulkDelete() {
+    if (!canBulk) return;
+    if (!confirm(`Excluir ${selRows.length} candidato(s)?`)) return;
+    for (const r of selRows) await removeCandidato(r.vagaId, r.cand.id!);
+    setSel(new Set());
+  }
+
+  const [bulkStatus, setBulkStatus] = useState("");
+  async function bulkChangeStatus() {
+    if (!canBulk || !bulkStatus) return;
+    for (const r of selRows) {
+      await updateCandidato(r.vagaId, r.cand.id!, { status: bulkStatus, statusOriginal: bulkStatus }, email ?? undefined);
+    }
+    setSel(new Set()); setBulkStatus("");
   }
 
   function catBadge(c: string) {
@@ -87,13 +180,24 @@ export function MapeamentoGeral({ vagas }: { vagas: Vaga[] }) {
       sem_retorno: "bg-warn/15 text-warn",
       descartado: "bg-danger/15 text-danger",
       contratado: "bg-primary/15 text-primary",
-      nao_contabilizar: "bg-muted text-muted-foreground",
     };
     return map[c] ?? "bg-muted text-muted-foreground";
   }
 
+  const allPageSelected = pagina.length > 0 && pagina.every((r) => sel.has(r.cand.id!));
+  function toggleAll() {
+    setSel((prev) => {
+      const n = new Set(prev);
+      if (allPageSelected) pagina.forEach((r) => n.delete(r.cand.id!));
+      else pagina.forEach((r) => n.add(r.cand.id!));
+      return n;
+    });
+  }
+
   return (
     <div className="space-y-4">
+      <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={onImportFile} />
+
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <div className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-2">
@@ -101,12 +205,24 @@ export function MapeamentoGeral({ vagas }: { vagas: Vaga[] }) {
           </div>
           <h1 className="text-2xl font-semibold mt-1">Mapeamento Geral</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Visão unificada de todos os candidatos das vagas às quais você tem acesso.
+            Central completa de candidatos das vagas às quais você tem acesso.
           </p>
         </div>
-        <button onClick={exportar} className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-1.5 text-xs hover:bg-muted">
-          <Download className="h-3.5 w-3.5" /> Exportar {filtradas.length}
-        </button>
+        <div className="flex gap-2 flex-wrap">
+          <Button variant="outline" size="sm" onClick={exportar}>
+            <Download className="h-3.5 w-3.5 mr-1" /> Exportar {filtradas.length}
+          </Button>
+          {isWriter && vagaOptions.length > 0 && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
+                <Upload className="h-3.5 w-3.5 mr-1" /> Importar planilha
+              </Button>
+              <Button size="sm" onClick={openAdd}>
+                <Plus className="h-3.5 w-3.5 mr-1" /> Novo candidato
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="card-elev p-3 flex flex-wrap gap-2 items-center">
@@ -115,7 +231,7 @@ export function MapeamentoGeral({ vagas }: { vagas: Vaga[] }) {
           <input
             value={q}
             onChange={(e) => { setQ(e.target.value); setPage(0); }}
-            placeholder="Buscar por nome ou cargo…"
+            placeholder="Buscar por nome, cargo, contato…"
             className="w-full rounded-md border border-input bg-background pl-8 pr-2 py-1.5 text-xs outline-none focus:border-primary"
           />
         </div>
@@ -129,7 +245,7 @@ export function MapeamentoGeral({ vagas }: { vagas: Vaga[] }) {
         </select>
         <select value={fStatus} onChange={(e) => { setFStatus(e.target.value); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
           <option value="todos">Todos status</option>
-          {optStatus.map((v) => <option key={v} value={v}>{v}</option>)}
+          {statusOptions.map((v) => <option key={v} value={v}>{v}</option>)}
         </select>
         <select value={fCat} onChange={(e) => { setFCat(e.target.value as typeof fCat); setPage(0); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-xs">
           <option value="todos">Todas categorias</option>
@@ -138,41 +254,88 @@ export function MapeamentoGeral({ vagas }: { vagas: Vaga[] }) {
           <option value="descartado">Descartados</option>
           <option value="contratado">Contratados</option>
         </select>
-        <div className="text-xs text-muted-foreground ml-auto">{filtradas.length} de {rows.length} candidatos</div>
+        <div className="text-xs text-muted-foreground ml-auto">{filtradas.length} de {rows.length}</div>
       </div>
+
+      {sel.size > 0 && (
+        <div className="card-elev p-3 flex flex-wrap items-center gap-2 bg-primary/5">
+          <span className="text-xs font-medium">{sel.size} selecionado(s)</span>
+          <select value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value)} className="rounded-md border border-input bg-background px-2 py-1 text-xs">
+            <option value="">Alterar status para…</option>
+            {statusOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <Button size="sm" variant="outline" disabled={!bulkStatus || !canBulk} onClick={bulkChangeStatus}>Aplicar status</Button>
+          <Button size="sm" variant="ghost" className="text-danger" disabled={!canBulk} onClick={bulkDelete}>
+            <Trash2 className="h-3.5 w-3.5 mr-1" /> Excluir
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>Limpar seleção</Button>
+          {!canBulk && <span className="text-[11px] text-muted-foreground">Você só pode alterar candidatos das vagas que possui.</span>}
+        </div>
+      )}
 
       <div className="card-elev overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="bg-muted/50 text-muted-foreground uppercase tracking-wider text-[10px]">
               <tr>
+                <th className="px-3 py-2 w-8"><Checkbox checked={allPageSelected} onCheckedChange={toggleAll} /></th>
                 <th className="text-left px-3 py-2">Nome</th>
                 <th className="text-left px-3 py-2">Vaga</th>
                 <th className="text-left px-3 py-2">Responsável</th>
                 <th className="text-left px-3 py-2">Cargo atual</th>
                 <th className="text-left px-3 py-2">Etapa</th>
                 <th className="text-left px-3 py-2">Status</th>
-                <th className="text-left px-3 py-2">Origem</th>
                 <th className="text-left px-3 py-2">Última data</th>
+                <th className="text-right px-3 py-2 w-24">Ações</th>
               </tr>
             </thead>
             <tbody>
-              {pagina.map((r, i) => (
-                <tr key={i} className="border-t border-border hover:bg-muted/30">
-                  <td className="px-3 py-2 font-medium">{r.nome}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{r.vagaNome}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{r.responsavel}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{r.cargo}</td>
-                  <td className="px-3 py-2">{r.etapa}</td>
-                  <td className="px-3 py-2">
-                    <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] ${catBadge(r.categoria)}`}>{r.status}</span>
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">{r.origem}</td>
-                  <td className="px-3 py-2 tabular-nums text-muted-foreground">{r.data || "—"}</td>
-                </tr>
-              ))}
+              {pagina.map((r) => {
+                const c = r.cand;
+                const writable = canWriteVaga(r.vagaId);
+                return (
+                  <tr key={c.id} className="border-t border-border hover:bg-muted/30">
+                    <td className="px-3 py-2">
+                      <Checkbox
+                        checked={sel.has(c.id!)}
+                        onCheckedChange={(v) => setSel((prev) => { const n = new Set(prev); if (v) n.add(c.id!); else n.delete(c.id!); return n; })}
+                      />
+                    </td>
+                    <td className="px-3 py-2 font-medium">
+                      <button className="hover:underline text-left" onClick={() => openEdit(r.vagaId, c)}>
+                        {c.nome || <span className="italic text-muted-foreground">Sem nome</span>}
+                      </button>
+                    </td>
+                    <td className="px-3 py-2 text-muted-foreground">
+                      <button className="hover:underline inline-flex items-center gap-1" onClick={() => onOpenVaga?.(r.vagaId)}>
+                        {r.vagaNome} <ExternalLink className="h-3 w-3" />
+                      </button>
+                    </td>
+                    <td className="px-3 py-2 text-muted-foreground">{r.responsavel}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{c.cargo_atual ?? "—"}</td>
+                    <td className="px-3 py-2">{c.etapa ?? "—"}</td>
+                    <td className="px-3 py-2">
+                      <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] ${catBadge(r.categoria)}`}>{c.status ?? "—"}</span>
+                    </td>
+                    <td className="px-3 py-2 tabular-nums text-muted-foreground">{c.data_ultimo_retorno || c.data_abordagem || "—"}</td>
+                    <td className="px-3 py-2 text-right">
+                      <div className="inline-flex gap-1">
+                        <button className="p-1 hover:bg-muted rounded" title="Editar" onClick={() => openEdit(r.vagaId, c)}>
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        {writable && (
+                          <button className="p-1 hover:bg-danger/10 rounded text-danger" title="Remover"
+                            onClick={() => { if (confirm(`Remover ${c.nome || "candidato"}?`)) removeCandidato(r.vagaId, c.id!); }}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
               {!pagina.length && (
-                <tr><td colSpan={8} className="px-3 py-10 text-center text-muted-foreground">Nenhum candidato encontrado com os filtros atuais.</td></tr>
+                <tr><td colSpan={9} className="px-3 py-10 text-center text-muted-foreground">Nenhum candidato encontrado com os filtros atuais.</td></tr>
               )}
             </tbody>
           </table>
@@ -187,6 +350,53 @@ export function MapeamentoGeral({ vagas }: { vagas: Vaga[] }) {
           </div>
         )}
       </div>
+
+      {dlg && (
+        <CandidatoDialog
+          open
+          onClose={() => setDlg(null)}
+          mode={dlg.mode}
+          initial={dlg.cand}
+          existentes={dlg.mode === "add" && dlgVagaId ? (vagas.find((v) => v.id === dlgVagaId)?.candidatos ?? []) : []}
+          onSave={saveDlg}
+          onDelete={dlg.mode === "edit" ? deleteDlg : undefined}
+          vagaOptions={vagaOptions}
+          vagaId={dlgVagaId}
+          onVagaChange={setDlgVagaId}
+          requireVaga={dlg.mode === "add"}
+        />
+      )}
+
+      <Dialog open={!!importState} onOpenChange={(o) => !o && setImportState(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Importar candidatos</DialogTitle></DialogHeader>
+          {importState && (
+            <div className="space-y-3 text-sm">
+              <p>Encontrados <strong>{importState.candidatos.length}</strong> candidato(s) na planilha.</p>
+              <div>
+                <Label className="text-xs">Vaga de destino *</Label>
+                <select
+                  className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                  value={importState.vagaId}
+                  onChange={(e) => setImportState({ ...importState, vagaId: e.target.value })}
+                >
+                  <option value="">— Selecione —</option>
+                  {vagaOptions.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}
+                </select>
+              </div>
+              {importState.vagaId && (() => {
+                const dst = vagas.find((v) => v.id === importState.vagaId);
+                const dup = dst ? importState.candidatos.filter((c) => detectDuplicates(dst.candidatos, c).length).length : 0;
+                return <p className="text-xs text-muted-foreground">Possíveis duplicados nessa vaga: <strong>{dup}</strong></p>;
+              })()}
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setImportState(null)}>Cancelar</Button>
+            <Button disabled={!importState?.vagaId} onClick={confirmImport}>Importar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
