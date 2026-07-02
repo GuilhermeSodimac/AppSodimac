@@ -7,7 +7,7 @@ import {
 } from "@/lib/vagas-data";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useAuth } from "@/lib/auth-store";
-import { useFilters, RH_TODOS, listaResponsaveisDeProfiles, nomeResponsavel, normalizaResponsavel } from "@/lib/filter-store";
+import { useFilters, RH_TODOS, listaResponsaveisDeProfiles, nomeResponsavel, normalizaResponsavel, situacaoDaVaga, contaSituacoes, type SituacaoVaga } from "@/lib/filter-store";
 import { useProfiles } from "@/lib/profiles-store";
 import { downloadTemplate } from "@/lib/xlsx-utils";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { EncerrarVagaDialog, SlaBadge } from "./EncerrarVagaDialog";
 
 type Props = {
   vagas: Vaga[];
+  vagasAcessiveis?: Vaga[];
   onOpenVaga?: (id: string) => void;
   onGoToImportacao?: () => void;
 };
