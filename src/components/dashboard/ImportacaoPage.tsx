@@ -41,11 +41,21 @@ export function ImportacaoPage({ vagasFiltradas }: { vagasFiltradas: Vaga[] }) {
     if (!preview) return;
     const myName = meProfile?.nome || meProfile?.email || email || "";
     for (const v of preview.vagas) {
+      const meta = (v as unknown as { meta?: Record<string, unknown> }).meta ?? {};
+      const cfgFromMeta: Record<string, unknown> = {
+        salario: meta.salario, salarioMin: meta.salarioMin, salarioMax: meta.salarioMax,
+        beneficios: meta.beneficios, gestor: meta.gestor,
+        dataAbertura: meta.dataAbertura ?? null, dataPrevistaFechamento: meta.dataPrevistaFechamento ?? null,
+        solicitante: meta.solicitante, criticidade: meta.criticidade, risco: meta.risco,
+      };
+      // remove undefined
+      for (const k of Object.keys(cfgFromMeta)) if (cfgFromMeta[k] == null || cfgFromMeta[k] === "") delete cfgFromMeta[k];
       const payload = { ...(v as unknown as Record<string, unknown>) } as Parameters<typeof upsert>[1];
+      const curCfg = ((payload as unknown as { cfg?: Record<string, unknown> }).cfg ?? {}) as Record<string, unknown>;
+      (payload as unknown as { cfg?: Record<string, unknown> }).cfg = { ...curCfg, ...cfgFromMeta };
       if (isRecruiter && userId) {
         (payload as unknown as { responsavelUserId?: string | null }).responsavelUserId = userId;
-        const curCfg = ((payload as unknown as { cfg?: Record<string, unknown> }).cfg ?? {}) as Record<string, unknown>;
-        (payload as unknown as { cfg?: Record<string, unknown> }).cfg = { ...curCfg, responsavel: myName };
+        (payload as unknown as { cfg: Record<string, unknown> }).cfg = { ...(payload as unknown as { cfg: Record<string, unknown> }).cfg, responsavel: myName };
         payload.candidatos = (payload.candidatos ?? []).map((c) => ({ ...c, responsavel_rh: myName }));
       }
       await upsert(v.id, payload);
