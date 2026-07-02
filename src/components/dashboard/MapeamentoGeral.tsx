@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { Search, Download, Users, Plus, Upload, Trash2, Pencil, ExternalLink } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Search, Download, Users, Plus, Upload, Trash2, Pencil, ExternalLink, X, ChevronDown } from "lucide-react";
 import * as XLSX from "xlsx";
 import type { Candidato } from "@/lib/vagas-data";
 import type { Vaga } from "@/lib/vagas-store";
@@ -15,7 +15,18 @@ import { CandidatoDialog, type VagaOption } from "./CandidatoDialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
+const SEM_MOTIVO = "__sem_motivo__";
+function isMotivoVazio(m?: string | null) {
+  const s = (m ?? "").trim().toLowerCase();
+  return !s || s === "—" || s === "-" || s === "não informado" || s === "nao informado" || s === "não informou motivo";
+}
+function brl(n: number) {
+  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+}
 
 type Row = {
   vagaId: string;
