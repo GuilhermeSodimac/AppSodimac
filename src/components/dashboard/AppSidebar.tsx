@@ -1,5 +1,14 @@
 import { useMemo, useState } from "react";
-import { Search, ChevronRight, LayoutDashboard, ListChecks, Upload, Users, Settings, KanbanSquare, Table2 } from "lucide-react";
+import {
+  Search,
+  ChevronRight,
+  LayoutDashboard,
+  Upload,
+  Users,
+  Settings,
+  KanbanSquare,
+  Table2,
+} from "lucide-react";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useFilters, normalizaResponsavel } from "@/lib/filter-store";
 import { ativos } from "@/lib/vagas-data";
@@ -10,16 +19,18 @@ export type ViewKey =
   | { kind: "vaga"; id: string }
   | { kind: "mapeamento" }
   | { kind: "kanban" }
-  | { kind: "plano" }
   | { kind: "importacao" }
   | { kind: "admin" }
   | { kind: "config" };
 
-const NAV: { id: ViewKey["kind"]; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+const NAV: {
+  id: ViewKey["kind"];
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
   { id: "vagas", label: "Gestão de Vagas", icon: LayoutDashboard },
   { id: "kanban", label: "Kanban de Vagas", icon: KanbanSquare },
   { id: "mapeamento", label: "Mapeamento Geral", icon: Table2 },
-  { id: "plano", label: "Plano de Ação", icon: ListChecks },
   { id: "importacao", label: "Importação", icon: Upload },
   { id: "admin", label: "Administração", icon: Users },
   { id: "config", label: "Parâmetros do Sistema", icon: Settings },
@@ -33,8 +44,14 @@ function critTone(c: string) {
 }
 
 export function AppSidebar({
-  view, onChange, vagasFiltradas,
-}: { view: ViewKey; onChange: (v: ViewKey) => void; vagasFiltradas: Vaga[] }) {
+  view,
+  onChange,
+  vagasFiltradas,
+}: {
+  view: ViewKey;
+  onChange: (v: ViewKey) => void;
+  vagasFiltradas: Vaga[];
+}) {
   const allVagas = useVagasStore((s) => s.vagas);
   const responsavel = useFilters((s) => s.responsavelRH);
   const [busca, setBusca] = useState("");
@@ -44,7 +61,8 @@ export function AppSidebar({
     const source = vagasFiltradas;
     const term = busca.trim().toLowerCase();
     return source.filter((v) => {
-      if (term && !v.nome.toLowerCase().includes(term) && !v.area.toLowerCase().includes(term)) return false;
+      if (term && !v.nome.toLowerCase().includes(term) && !v.area.toLowerCase().includes(term))
+        return false;
       if (filtroStatus !== "todos" && v.cfg.criticidade !== filtroStatus) return false;
       return true;
     });
@@ -59,7 +77,9 @@ export function AppSidebar({
         <div className="h-9 w-9 rounded-lg navy-grad" />
         <div>
           <div className="text-sm font-semibold leading-tight">Talent Analytics</div>
-          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Reporte executivo</div>
+          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            Reporte executivo
+          </div>
         </div>
       </div>
 
@@ -81,8 +101,12 @@ export function AppSidebar({
       </nav>
 
       <div className="px-4 pt-3 pb-2 flex items-center justify-between">
-        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Vagas {responsavel !== "__todos__" ? "(filtradas)" : ""}</div>
-        <div className="text-[10px] text-muted-foreground tabular-nums">{listaVagas.length}/{allVagas.length}</div>
+        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+          Vagas {responsavel !== "__todos__" ? "(filtradas)" : ""}
+        </div>
+        <div className="text-[10px] text-muted-foreground tabular-nums">
+          {listaVagas.length}/{allVagas.length}
+        </div>
       </div>
 
       <div className="px-3 space-y-2">
