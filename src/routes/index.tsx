@@ -55,11 +55,14 @@ function Page() {
 
   useEffect(() => { if (loaded) initListsFromTextos(); }, [loaded]);
 
+  const situacao = useFilters((s) => s.situacaoVaga);
+  const vagasAcessiveis = useMemo(() => (
+    isRecruiter ? vagas.filter((v) => v.responsavelUserId === userId || (v.responsaveisSecundarios ?? []).includes(userId!)) : vagas
+  ), [vagas, isRecruiter, userId]);
   const vagasFiltradas = useMemo(() => {
-    // Recrutador: força restrição às vagas em que é responsável (defesa em profundidade — RLS também aplica).
-    const base = isRecruiter ? vagas.filter((v) => v.responsavelUserId === userId || (v.responsaveisSecundarios ?? []).includes(userId!)) : vagas;
-    return filtraVagasPorResponsavel(base, responsavel);
-  }, [vagas, responsavel, isRecruiter, userId]);
+    const porResp = filtraVagasPorResponsavel(vagasAcessiveis, responsavel);
+    return filtraVagasPorSituacao(porResp, situacao);
+  }, [vagasAcessiveis, responsavel, situacao]);
 
   if (!ready || !userId || !loaded) {
     return (
