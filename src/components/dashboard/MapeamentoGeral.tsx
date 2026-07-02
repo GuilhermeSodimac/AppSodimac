@@ -420,7 +420,7 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
                 );
               })}
               {!pagina.length && (
-                <tr><td colSpan={10} className="px-3 py-10 text-center text-muted-foreground">Nenhum candidato encontrado com os filtros atuais.</td></tr>
+                <tr><td colSpan={12} className="px-3 py-10 text-center text-muted-foreground">Nenhum candidato encontrado com os filtros atuais.</td></tr>
               )}
             </tbody>
           </table>
