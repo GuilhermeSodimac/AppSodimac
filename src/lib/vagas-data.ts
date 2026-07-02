@@ -107,16 +107,31 @@ function normStatusKey(s: string | undefined | null): string {
 
 const DESCARTADO_KEYS = new Set(
   [
-    "declinou", "declinado", "candidato declinou", "declinio",
-    "sem interesse", "nao interessado",
-    "reprovado", "reprovado rh", "reprovado pelo rh", "reprovada pelo rh",
-    "reprovado gestor", "reprovado pelo gestor", "reprovada pelo gestor",
-    "reprovado pela gestao", "reprovada pela gestao", "reprovado gestao",
-    "fora do perfil", "fora do perfil tecnico", "fora do perfil comportamental",
+    "declinou",
+    "declinado",
+    "candidato declinou",
+    "declinio",
+    "sem interesse",
+    "nao interessado",
+    "reprovado",
+    "reprovado rh",
+    "reprovado pelo rh",
+    "reprovada pelo rh",
+    "reprovado gestor",
+    "reprovado pelo gestor",
+    "reprovada pelo gestor",
+    "reprovado pela gestao",
+    "reprovada pela gestao",
+    "reprovado gestao",
+    "fora do perfil",
+    "fora do perfil tecnico",
+    "fora do perfil comportamental",
     "fora da faixa",
     "nao recomendado",
-    "descartado", "descartada",
-    "sem fit", "nao fit",
+    "descartado",
+    "descartada",
+    "sem fit",
+    "nao fit",
   ].map(normStatusKey),
 );
 
@@ -131,18 +146,35 @@ const SEM_RETORNO_KEYS = new Set(
 
 const ATIVO_KEYS = new Set(
   [
-    "mapeado", "abordado", "interessado", "em andamento", "triagem",
+    "mapeado",
+    "abordado",
+    "interessado",
+    "em andamento",
+    "triagem",
     "verificar pretensao",
-    "agendar entrevista", "agendar com rh", "agendar com gestor",
-    "entrevista rh", "entrevista com rh",
-    "entrevista gestor", "entrevista com gestor", "entrevista gestao",
+    "agendar entrevista",
+    "agendar com rh",
+    "agendar com gestor",
+    "entrevista rh",
+    "entrevista com rh",
+    "entrevista gestor",
+    "entrevista com gestor",
+    "entrevista gestao",
     "entrevista tecnica",
     "aguardando feedback",
-    "aguardando retorno do gestor", "aguardando retorno gestor",
+    "aguardando retorno do gestor",
+    "aguardando retorno gestor",
     "aguardando avaliacao",
-    "pendente feedback gestor", "pendente feedback do gestor",
-    "shortlist", "finalista", "proposta",
-    "aprovado", "aprovado rh", "aprovado pelo rh", "aprovado gestor", "aprovado pelo gestor",
+    "pendente feedback gestor",
+    "pendente feedback do gestor",
+    "shortlist",
+    "finalista",
+    "proposta",
+    "aprovado",
+    "aprovado rh",
+    "aprovado pelo rh",
+    "aprovado gestor",
+    "aprovado pelo gestor",
     "contratado",
   ].map(normStatusKey),
 );
@@ -160,7 +192,9 @@ export type StatusClass =
 const _userCategoria = new Map<string, StatusClass>();
 const _userCor = new Map<string, string>();
 
-export function setStatusOverrides(entries: Array<{ nome: string; categoria?: StatusClass; cor?: string }>) {
+export function setStatusOverrides(
+  entries: Array<{ nome: string; categoria?: StatusClass; cor?: string }>,
+) {
   _userCategoria.clear();
   _userCor.clear();
   for (const e of entries) {
@@ -181,21 +215,33 @@ export function classifyStatus(status: string | undefined | null): StatusClass {
   if (ATIVO_KEYS.has(k)) return "ativo";
   // fallbacks por substring (protege contra variações não catalogadas)
   if (/contratad|admitid/.test(k)) return "contratado";
-  if (/reprovad|declin|fora do perfil|sem interesse|descartad|nao recomendad|sem fit/.test(k)) return "descartado";
+  if (/reprovad|declin|fora do perfil|sem interesse|descartad|nao recomendad|sem fit/.test(k))
+    return "descartado";
   if (/sem retorno|sem resposta/.test(k)) return "sem_retorno";
-  if (/entrevista|agendar|shortlist|finalista|proposta|aprovad|aguardando|pendente feedback|triagem|interessad|abordad|mapead/.test(k)) return "ativo";
+  if (
+    /entrevista|agendar|shortlist|finalista|proposta|aprovad|aguardando|pendente feedback|triagem|interessad|abordad|mapead/.test(
+      k,
+    )
+  )
+    return "ativo";
   return "outro";
 }
 
 // Token de cor por categoria (default) — pode ser sobrescrito por status.
 export function corDaCategoria(c: StatusClass): string {
   switch (c) {
-    case "ativo": return "success";
-    case "descartado": return "danger";
-    case "sem_retorno": return "warn";
-    case "contratado": return "navy";
-    case "nao_contabilizar": return "muted";
-    default: return "muted";
+    case "ativo":
+      return "success";
+    case "descartado":
+      return "danger";
+    case "sem_retorno":
+      return "warn";
+    case "contratado":
+      return "navy";
+    case "nao_contabilizar":
+      return "muted";
+    default:
+      return "muted";
   }
 }
 
@@ -208,7 +254,6 @@ export const STATUS_COR = new Proxy({} as Record<string, string>, {
     return corDaCategoria(classifyStatus(prop));
   },
 });
-
 
 // ---------- DADOS BRUTOS (da planilha) ----------
 
@@ -276,18 +321,26 @@ const rsRaw: Array<[string, string?, number?]> = [
 ];
 
 const ggFinRaw: Array<[string, string?, number?]> = [
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Entrevista Gestor"],
-  ["Reprovado pelo Gestor"], ["Reprovado pelo Gestor"],
+  ["Reprovado pelo Gestor"],
+  ["Reprovado pelo Gestor"],
   ["Declinou"],
   ["Declinou", "Pretensão acima / remuneração", 23000],
   ["Fora do perfil"],
   ["Sem retorno"],
   ["Reprovado pelo Gestor"],
   ["Fora do perfil"],
-  ["Reprovado pelo Gestor"], ["Reprovado pelo Gestor"],
-  ["Sem interesse"], ["Sem interesse"],
-  ["Fora do perfil"], ["Fora do perfil"], ["Fora do perfil"],
+  ["Reprovado pelo Gestor"],
+  ["Reprovado pelo Gestor"],
+  ["Sem interesse"],
+  ["Sem interesse"],
+  ["Fora do perfil"],
+  ["Fora do perfil"],
+  ["Fora do perfil"],
   ["Agendar com RH", undefined, 20000],
   ["Reprovado pelo RH"],
   ["Agendar com RH"],
@@ -295,77 +348,148 @@ const ggFinRaw: Array<[string, string?, number?]> = [
   ["Reprovado pelo RH", "Pretensão acima / remuneração", 25000],
   ["Sem interesse"],
   ["Agendar com RH", undefined, 18000],
-  ["Agendar com RH"], ["Agendar com RH"],
+  ["Agendar com RH"],
+  ["Agendar com RH"],
   ["Fora do perfil", "Fora do perfil técnico", 20000],
   ["Fora do perfil", "Fora do perfil técnico", 15500],
   ["Sem retorno"],
   ["Sem interesse", "Pretensão acima / remuneração"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Localidade / distância"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Pretensão acima / remuneração", 25000],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
   ["Sem retorno"],
   ["Sem interesse", "Pretensão acima / remuneração", 32000],
-  ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Pretensão acima / remuneração"],
-  ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
-  ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
-  ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
-  ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
   ["Sem retorno"],
   ["Sem interesse", "Pretensão acima / remuneração", 35000],
   ["Fora do perfil", "Fora do perfil técnico", 20000],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem retorno"],
   ["Fora do perfil", "Fora do perfil técnico", 14000],
   ["Sem retorno"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
   ["Agendar com RH", undefined, 21000],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Fora do perfil", "Fora do perfil técnico", 13000],
   ["Sem interesse", "Localidade / distância"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Fora do perfil", "Fora do perfil técnico", 20000],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
-  ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Não informou motivo"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Não informou motivo"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
-  ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
   ["Sem retorno"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
-  ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Fora do perfil", "Fora do perfil técnico", 15000],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
-  ["Sem retorno"], ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
-  ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Fora do perfil", "Fora do perfil técnico", 20000],
   ["Sem interesse", "Não está aberto(a) a oportunidades"],
   ["Sem interesse", "Localidade / distância"],
@@ -413,7 +537,8 @@ const ggAbRaw: Array<[string, string?, number?]> = [
   ["Sem interesse", "Modalidade de atuação"],
   ["Sem retorno"],
   ["Sem interesse", "Trabalhando atualmente"],
-  ["Sem retorno"], ["Sem retorno"],
+  ["Sem retorno"],
+  ["Sem retorno"],
   ["Sem interesse", "Trabalhando atualmente"],
   ["Sem interesse", "Localidade / distância"],
   ["Entrevista RH"],
@@ -540,9 +665,12 @@ export function contratados(cs: Candidato[]) {
   return cs.filter((c) => classifyStatus(c.status) === "contratado").length;
 }
 
-
 export function formatBRL(v: number) {
-  return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  return v.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    maximumFractionDigits: 0,
+  });
 }
 
 /**
@@ -603,8 +731,19 @@ export function diasAteShortlist(v: VagaLike): number | null {
 // ============= SLA por cfg.dataPrevistaFechamento (Prazo de Fechamento) =============
 export type SlaCloseStatus = "sem_prazo" | "dentro" | "proximo" | "atraso" | "encerrada";
 
-export function slaCloseStatus(v: { cfg?: { dataAbertura?: string | null; dataPrevistaFechamento?: string | null } | Record<string, unknown>; dataFechamento?: string | null; statusVaga?: string | null; dataAbertura?: string | null; dataPrevistaFechamento?: string | null }): SlaCloseStatus {
-  const cfg = (v.cfg ?? {}) as { dataAbertura?: string | null; dataPrevistaFechamento?: string | null };
+export function slaCloseStatus(v: {
+  cfg?:
+    | { dataAbertura?: string | null; dataPrevistaFechamento?: string | null }
+    | Record<string, unknown>;
+  dataFechamento?: string | null;
+  statusVaga?: string | null;
+  dataAbertura?: string | null;
+  dataPrevistaFechamento?: string | null;
+}): SlaCloseStatus {
+  const cfg = (v.cfg ?? {}) as {
+    dataAbertura?: string | null;
+    dataPrevistaFechamento?: string | null;
+  };
   const encerrada = !!v.dataFechamento || (v.statusVaga && FORA_FLUXO.has(v.statusVaga));
   if (encerrada) return "encerrada";
   const prev = cfg.dataPrevistaFechamento ?? v.dataPrevistaFechamento ?? null;
@@ -624,7 +763,10 @@ export function diasRestantes(dataPrev: string | null | undefined): number | nul
   return Math.ceil(ms / (1000 * 60 * 60 * 24));
 }
 
-export function slaDiasTotal(dataAbertura?: string | null, dataPrev?: string | null): number | null {
+export function slaDiasTotal(
+  dataAbertura?: string | null,
+  dataPrev?: string | null,
+): number | null {
   if (!dataAbertura || !dataPrev) return null;
   const a = new Date(dataAbertura).getTime();
   const p = new Date(dataPrev).getTime();
@@ -660,21 +802,32 @@ export function calcComparativoSalarial(
   faixa: { salario?: number; min?: number; max?: number },
   candidatos: Candidato[],
 ): ComparativoSalarial {
-  const pret = candidatos.map((c) => c.pretensao).filter((n): n is number => typeof n === "number" && n > 0);
-  const stats = pret.length ? {
-    mediana: [...pret].sort((a, b) => a - b)[Math.floor(pret.length / 2)],
-    min: Math.min(...pret),
-    max: Math.max(...pret),
-  } : null;
+  const pret = candidatos
+    .map((c) => c.pretensao)
+    .filter((n): n is number => typeof n === "number" && n > 0);
+  const stats = pret.length
+    ? {
+        mediana: [...pret].sort((a, b) => a - b)[Math.floor(pret.length / 2)],
+        min: Math.min(...pret),
+        max: Math.max(...pret),
+      }
+    : null;
   const min = faixa.min ?? faixa.salario;
   const max = faixa.max ?? faixa.salario;
   const semFaixa = min == null && max == null;
   const base: ComparativoSalarial = {
     temDados: !!(pret.length && !semFaixa),
-    salario: faixa.salario, min: faixa.min, max: faixa.max,
+    salario: faixa.salario,
+    min: faixa.min,
+    max: faixa.max,
     n: pret.length,
-    mediana: stats?.mediana, minPret: stats?.min, maxPret: stats?.max,
-    dentro: 0, acima: 0, abaixo: 0, aderencia: 0,
+    mediana: stats?.mediana,
+    minPret: stats?.min,
+    maxPret: stats?.max,
+    dentro: 0,
+    acima: 0,
+    abaixo: 0,
+    aderencia: 0,
     mensagem: "",
   };
   if (semFaixa || !pret.length) {
@@ -690,9 +843,14 @@ export function calcComparativoSalarial(
   const med = stats!.mediana;
   const withinMed = (min == null || med >= min) && (max == null || med <= max);
   if (withinMed) base.mensagem = "Pretensão mediana dentro da faixa da vaga.";
-  else if (max != null && med > max) base.mensagem = "Pretensão mediana acima da faixa salarial prevista.";
-  else if (min != null && med < min) base.mensagem = "Pretensão mediana abaixo da faixa — mercado pode estar mais barato que o previsto.";
-  if (base.aderencia < 30) base.mensagem = `Baixa aderência salarial: apenas ${base.aderencia}% dos candidatos dentro da faixa.`;
-  else if (base.aderencia >= 70) base.mensagem = `Faixa salarial competitiva: ${base.aderencia}% dos candidatos dentro da faixa.`;
+  else if (max != null && med > max)
+    base.mensagem = "Pretensão mediana acima da faixa salarial prevista.";
+  else if (min != null && med < min)
+    base.mensagem =
+      "Pretensão mediana abaixo da faixa — mercado pode estar mais barato que o previsto.";
+  if (base.aderencia < 30)
+    base.mensagem = `Baixa aderência salarial: apenas ${base.aderencia}% dos candidatos dentro da faixa.`;
+  else if (base.aderencia >= 70)
+    base.mensagem = `Faixa salarial competitiva: ${base.aderencia}% dos candidatos dentro da faixa.`;
   return base;
 }
