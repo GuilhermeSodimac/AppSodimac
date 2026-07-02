@@ -30,6 +30,17 @@ export type Overrides = {
   motivos?: ChartRow[];
 };
 
+export type StatusVaga =
+  | "Em prospecção" | "Mapeamento" | "Entrevista RH" | "Entrevista Gestor"
+  | "Shortlist enviada" | "Processo final" | "Contratado"
+  | "Finalizada" | "Congelada" | "Cancelada";
+
+export const STATUS_VAGA_FLUXO: StatusVaga[] = [
+  "Em prospecção", "Mapeamento", "Entrevista RH", "Entrevista Gestor",
+  "Shortlist enviada", "Processo final", "Contratado",
+];
+export const STATUS_VAGA_FORA_FLUXO: StatusVaga[] = ["Finalizada", "Congelada", "Cancelada"];
+
 export type Vaga = {
   id: string;
   nome: string;
@@ -40,6 +51,12 @@ export type Vaga = {
   overrides?: Overrides;
   ordem?: number;
   responsavelUserId?: string | null;
+  statusVaga?: StatusVaga | null;
+  dataAbertura?: string | null;
+  dataPrevistaShortlist?: string | null;
+  dataEnvioShortlist?: string | null;
+  dataFechamento?: string | null;
+  motivoFechamento?: string | null;
 };
 
 const CFG_FIN: Cfg = {
