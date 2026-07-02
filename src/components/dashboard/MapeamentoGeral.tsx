@@ -66,28 +66,45 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
   const [fResp, setFResp] = useState("todos");
   const [fStatus, setFStatus] = useState("todos");
   const [fCat, setFCat] = useState<"todos" | "ativo" | "sem_retorno" | "descartado" | "contratado">("todos");
+  const [fMotivos, setFMotivos] = useState<Set<string>>(new Set());
+  const [fPretMin, setFPretMin] = useState<number | undefined>(undefined);
+  const [fPretMax, setFPretMax] = useState<number | undefined>(undefined);
   const [sel, setSel] = useState<Set<string>>(new Set());
 
   const optVagas = useMemo(() => Array.from(new Set(rows.map((r) => r.vagaNome))).sort(), [rows]);
   const optResp = useMemo(() => Array.from(new Set(rows.map((r) => r.responsavel))).sort(), [rows]);
   const usedStatus = useMemo(() => Array.from(new Set(rows.map((r) => r.cand.status).filter(Boolean))) as string[], [rows]);
   const statusOptions = useMemo(() => statusOptionsFor(usedStatus), [statusOptionsFor, usedStatus]);
+  const usedMotivos = useMemo(() => Array.from(new Set(rows.map((r) => r.cand.motivo).filter(Boolean))) as string[], [rows]);
+  const motivoOptions = useMemo(() => motivoOptionsFor(usedMotivos), [motivoOptionsFor, usedMotivos]);
 
   const filtradas = useMemo(() => {
     const term = q.trim().toLowerCase();
+    const hasPret = fPretMin != null || fPretMax != null;
+    const hasMotivo = fMotivos.size > 0;
     return rows.filter((r) => {
       const c = r.cand;
       if (term) {
-        const hay = [c.nome, c.cargo_atual, c.telefone, c.email, c.linkedin].join(" ").toLowerCase();
+        const hay = [c.nome, c.cargo_atual, c.telefone, c.email, c.linkedin, c.observacoes].join(" ").toLowerCase();
         if (!hay.includes(term)) return false;
       }
       if (fVaga !== "todos" && r.vagaNome !== fVaga) return false;
       if (fResp !== "todos" && r.responsavel !== fResp) return false;
       if (fStatus !== "todos" && c.status !== fStatus) return false;
       if (fCat !== "todos" && r.categoria !== fCat) return false;
+      if (hasMotivo) {
+        const vazio = isMotivoVazio(c.motivo);
+        const match = (vazio && fMotivos.has(SEM_MOTIVO)) || (!vazio && fMotivos.has((c.motivo ?? "").trim()));
+        if (!match) return false;
+      }
+      if (hasPret) {
+        if (c.pretensao == null || !Number.isFinite(c.pretensao)) return false;
+        if (fPretMin != null && c.pretensao < fPretMin) return false;
+        if (fPretMax != null && c.pretensao > fPretMax) return false;
+      }
       return true;
     });
-  }, [rows, q, fVaga, fResp, fStatus, fCat]);
+  }, [rows, q, fVaga, fResp, fStatus, fCat, fMotivos, fPretMin, fPretMax]);
 
   const [page, setPage] = useState(0);
   const PER = 50;
