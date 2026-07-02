@@ -154,6 +154,8 @@ type State = {
   removeCandidato: (vagaId: string, candId: string) => Promise<void>;
   appendCandidatosToVaga: (vagaId: string, novos: Candidato[]) => Promise<void>;
   setTexto: (key: string, value: string) => Promise<void>;
+  setStatusVaga: (id: string, status: StatusVaga) => Promise<void>;
+  encerrarVaga: (id: string, status: "Finalizada" | "Congelada" | "Cancelada", motivo?: string) => Promise<void>;
   resetAll: () => Promise<void>;
 };
 
