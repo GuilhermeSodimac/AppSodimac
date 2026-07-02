@@ -217,6 +217,8 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
                   <Th onClick={() => toggleSort("status")}>Status</Th>
                   <th className="px-3 py-2">Motivo do Descarte</th>
                   <Th onClick={() => toggleSort("pretensao")} className="text-right">Pretensão</Th>
+                  <th className="px-3 py-2">Entr. RH</th>
+                  <th className="px-3 py-2">Entr. Gestão</th>
                   <th className="px-3 py-2">Observações</th>
                   <th className="px-3 py-2 w-20 text-right">Ações</th>
                 </tr>
