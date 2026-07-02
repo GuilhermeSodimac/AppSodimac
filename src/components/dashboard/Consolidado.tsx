@@ -370,6 +370,17 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
             <KpiBox label="Pretensão mediana" value={pretensaoMediana} tone="info" />
             <KpiBox label="Conversão p/ entrev." value={conversao} tone="info" />
           </div>
+          <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+            <KpiBox label="Abertas" value={abertas.length} />
+            <KpiBox label="Em atraso" value={emAtraso} tone="danger" />
+            <KpiBox label="Finalizadas" value={finalizadas} tone="success" />
+            <KpiBox label="Congeladas" value={congeladas} tone="warn" />
+            <KpiBox label="Canceladas" value={canceladas} tone="danger" />
+            <KpiBox label="Tempo médio aberto" value={tempoMedioAberto != null ? `${tempoMedioAberto}d` : "—"} />
+            <KpiBox label="Tempo médio shortlist" value={tempoMedioShort != null ? `${tempoMedioShort}d` : "—"} />
+            <KpiBox label="Não informou motivo" value={naoInformouMotivo} tone="warn" />
+          </div>
+
           {naoInformouMotivo > 0 && (
             <div className="mt-3 text-[11px] text-muted-foreground italic">
               <span className="not-italic font-semibold text-foreground">{naoInformouMotivo}</span> candidato(s) marcaram Sem interesse / Declinou <em>sem informar motivo</em>.
