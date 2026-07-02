@@ -323,21 +323,27 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
     : "—";
   const conversao = totalCand ? `${((totalAtivos / totalCand) * 100).toFixed(1)}%` : "—";
 
-  const cargaPorRecrutador = useMemo(() => {
-    const byUser = new Map<string, { nome: string; vagas: number; mapeados: number; andamento: number }>();
+  const overviewPorRecrutador = useMemo(() => {
+    const byUser = new Map<string, { nome: string; vagas: number; mapeados: number; andamento: number; criticas: number; descartados: number }>();
     for (const v of vagasFiltradas) {
       const nome = nomeResponsavel(v, profiles);
       const key = v.responsavelUserId ?? nome;
-      const acc = byUser.get(key) ?? { nome, vagas: 0, mapeados: 0, andamento: 0 };
+      const acc = byUser.get(key) ?? { nome, vagas: 0, mapeados: 0, andamento: 0, criticas: 0, descartados: 0 };
       acc.vagas += 1;
       acc.mapeados += v.candidatos.length;
       acc.andamento += ativos(v.candidatos);
+      acc.descartados += descartados(v.candidatos);
+      if (v.cfg.criticidade === "Crítica") acc.criticas += 1;
       byUser.set(key, acc);
     }
-    return Array.from(byUser.values()).sort((a, b) => b.mapeados - a.mapeados);
+    return Array.from(byUser.values()).sort((a, b) => b.vagas - a.vagas || b.mapeados - a.mapeados);
   }, [vagasFiltradas, profiles]);
 
-  const maxCarga = Math.max(1, ...cargaPorRecrutador.map((c) => c.mapeados));
+  const maxVagas = Math.max(1, ...overviewPorRecrutador.map((c) => c.vagas));
+  const maxMapeados = Math.max(1, ...overviewPorRecrutador.map((c) => c.mapeados));
+
+  const [viewMode, setViewMode] = useState<"cards" | "compacta" | "tabela">("cards");
+
 
   const canCreate = isWriter;
 
