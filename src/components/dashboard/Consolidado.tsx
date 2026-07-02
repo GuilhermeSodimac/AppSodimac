@@ -513,6 +513,94 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
       </header>
 
 
+      {/* ============ BLOCO 2 — Overview por Recrutador ============ */}
+      {!isRecruiter && overviewPorRecrutador.length > 0 && (
+        <section className="rounded-xl border border-border bg-card px-6 py-5">
+          <div className="flex items-start justify-between mb-4 flex-wrap gap-2">
+            <div>
+              <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-foreground">Overview por Recrutador</h2>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                Visão gerencial da carteira e da produtividade de cada recrutador — considera todas as vagas do escopo (ativas, finalizadas e interrompidas), independente do filtro de situação acima.
+              </p>
+            </div>
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              {overviewPorRecrutador.length} recrutador{overviewPorRecrutador.length !== 1 ? "es" : ""}
+            </div>
+          </div>
+
+          {/* Legenda dos indicadores */}
+          <div className="mb-4 grid gap-2 sm:grid-cols-3 rounded-lg bg-muted/30 border border-border p-3 text-[11px] text-muted-foreground">
+            <div><b className="text-foreground">Vagas Ativas</b> — em andamento (não finalizadas, congeladas ou canceladas).</div>
+            <div><b className="text-foreground">Interrompidas</b> — vagas Congeladas ou Canceladas (agrupadas).</div>
+            <div><b className="text-foreground">Conversão</b> — % de candidatos mapeados que estão em andamento no processo.</div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[720px]">
+              <thead className="text-[10px] uppercase tracking-wider text-muted-foreground border-b border-border">
+                <tr>
+                  <th className="text-left py-2 pr-4 font-semibold">Recrutador</th>
+                  <th className="text-right py-2 px-2 font-semibold" title="Vagas em andamento (não fechadas)">Ativas</th>
+                  <th className="text-right py-2 px-2 font-semibold" title="Vagas fechadas com sucesso — indicador de produtividade">Finalizadas</th>
+                  <th className="text-right py-2 px-2 font-semibold" title="Congeladas + Canceladas">Interromp.</th>
+                  <th className="text-right py-2 px-2 font-semibold" title="Total de candidatos mapeados nas vagas do recrutador">Mapeados</th>
+                  <th className="text-right py-2 px-2 font-semibold" title="Candidatos em processo (Agendar, Entrevistas, Pendente)">Em Andam.</th>
+                  <th className="text-right py-2 px-2 font-semibold" title="Em andamento ÷ Mapeados">Conversão</th>
+                  <th className="text-left py-2 pl-4 font-semibold w-[26%]" title="Participação do recrutador no total de candidatos mapeados">Participação no total mapeado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {overviewPorRecrutador.map((c) => {
+                  const conv = c.mapeados ? (c.andamento / c.mapeados) * 100 : 0;
+                  const share = (c.mapeados / totalMapeadosOverview) * 100;
+                  return (
+                    <tr key={c.nome} className="border-b border-border/60 hover:bg-muted/30">
+                      <td className="py-2.5 pr-4">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-medium truncate">{c.nome}</span>
+                          {c.criticas > 0 && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-danger/10 text-danger px-2 py-0.5 text-[10px] font-semibold" title={`${c.criticas} vaga(s) crítica(s) ativa(s)`}>
+                              <AlertTriangle className="h-3 w-3" /> {c.criticas}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-2 text-right tabular-nums font-semibold text-foreground">{c.ativas}</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums text-success font-semibold">{c.finalizadas}</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums text-muted-foreground">{c.interrompidas}</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums">{c.mapeados}</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums text-success">{c.andamento}</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums font-semibold">{c.mapeados ? `${conv.toFixed(0)}%` : "—"}</td>
+                      <td className="py-2.5 pl-4">
+                        <div className="flex items-center gap-2">
+                          <div className="h-2 flex-1 rounded-full bg-muted overflow-hidden min-w-[80px]">
+                            <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${share}%` }} />
+                          </div>
+                          <span className="text-[11px] text-muted-foreground tabular-nums w-10 text-right">{share.toFixed(0)}%</span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* ============ BLOCO 3 — Seção de Vagas ============ */}
+      <div className="pt-2 border-t-2 border-border">
+        <div className="flex items-baseline justify-between flex-wrap gap-2 mb-3 mt-2">
+          <div>
+            <h2 className="text-xl md:text-2xl font-bold text-foreground tracking-tight">Vagas</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">Busca, filtros e lista operacional das vagas exibidas.</p>
+          </div>
+          <div className="text-[11px] text-muted-foreground tabular-nums">
+            <b className="text-foreground">{vagasFiltradas.length}</b> vaga(s) exibida(s) de <b className="text-foreground">{todasVagas.length}</b> no escopo
+          </div>
+        </div>
+      </div>
+
       {/* Filtros operacionais + resumo dinâmico */}
       <section className="rounded-xl border border-border bg-card p-4 space-y-3">
         <div className="flex flex-wrap items-end gap-3">
@@ -558,7 +646,6 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
           </div>
         </div>
 
-        {/* Filtros ativos + resumo dinâmico */}
         {(anyFilter || situacaoAtual !== "ativas" || responsavel !== RH_TODOS) && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-border">
             <span className="text-[10px] uppercase tracking-wider text-muted-foreground mr-1">Filtros ativos:</span>
@@ -581,7 +668,6 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
           {emAtraso > 0 && <span>· <b className="text-danger">{emAtraso}</b> em atraso</span>}
           <span>· <b className="text-foreground">{totalCand}</b> candidatos mapeados</span>
           <span>· <b className="text-success">{totalAtivos}</b> em andamento</span>
-          <span className="ml-auto">Total no escopo: {todasVagas.length} vagas</span>
         </div>
       </section>
 
@@ -606,75 +692,7 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
         </div>
       ) : (
         <>
-          {/* Overview por recrutador — só admin/editor */}
-          {!isRecruiter && overviewPorRecrutador.length > 1 && (
-            <section className="rounded-xl border border-border bg-card px-6 py-5">
-              <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                <div>
-                  <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-foreground">Overview por recrutador</h2>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">Visão comparativa de carteira, produtividade e criticidade.</p>
-                </div>
-                <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{overviewPorRecrutador.length} recrutadores no filtro</div>
-              </div>
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {overviewPorRecrutador.map((c) => {
-                  const conv = c.mapeados ? (c.andamento / c.mapeados) * 100 : 0;
-                  const pctVagas = (c.vagas / maxVagas) * 100;
-                  const pctMap = (c.mapeados / maxMapeados) * 100;
-                  const andPct = c.mapeados ? (c.andamento / c.mapeados) * 100 : 0;
-                  const descPct = c.mapeados ? (c.descartados / c.mapeados) * 100 : 0;
-                  return (
-                    <div key={c.nome} className="rounded-lg border border-border bg-muted/20 p-4 space-y-3">
-                      <div className="flex items-start justify-between gap-2 min-w-0">
-                        <div className="min-w-0">
-                          <div className="font-semibold text-sm truncate">{c.nome}</div>
-                          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Carteira ativa</div>
-                        </div>
-                        {c.criticas > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-danger/10 text-danger px-2 py-0.5 text-[10px] font-semibold">
-                            <AlertTriangle className="h-3 w-3" /> {c.criticas} crítica{c.criticas > 1 ? "s" : ""}
-                          </span>
-                        )}
-                      </div>
 
-                      <div className="grid grid-cols-4 gap-1.5">
-                        <MiniKpi label="Vagas" value={c.vagas} />
-                        <MiniKpi label="Map." value={c.mapeados} />
-                        <MiniKpi label="Andam." value={c.andamento} />
-                        <MiniKpi label="Conv." value={c.mapeados ? `${conv.toFixed(0)}%` : "—"} />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                          <span>Ocupação (vagas)</span>
-                          <span className="tabular-nums">{c.vagas} / {maxVagas}</span>
-                        </div>
-                        <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                          <div className="h-full bg-primary rounded-full" style={{ width: `${pctVagas}%` }} />
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                          <span>Funil de candidatos</span>
-                          <span className="tabular-nums">{c.mapeados} mapeados</span>
-                        </div>
-                        <div className="flex h-2 w-full rounded-full overflow-hidden bg-muted" title={`Andamento ${c.andamento} · Descartados ${c.descartados}`}>
-                          {c.mapeados > 0 && <div style={{ width: `${andPct}%`, background: TONE_HEX.success }} />}
-                          {c.mapeados > 0 && <div style={{ width: `${descPct}%`, background: TONE_HEX.danger }} />}
-                        </div>
-                        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
-                          <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-success" /> {c.andamento} andam.</span>
-                          <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-danger" /> {c.descartados} desc.</span>
-                          <span className="ml-auto tabular-nums">Vol. relativo {pctMap.toFixed(0)}%</span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
 
           {/* Vagas — visualização escolhida */}
           <section>
