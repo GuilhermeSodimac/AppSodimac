@@ -90,6 +90,8 @@ function Page() {
           )}
           {view.kind === "plano" && <PlanoAcao vagas={vagasFiltradas} />}
           {view.kind === "importacao" && <ImportacaoPage vagasFiltradas={vagasFiltradas} />}
+          {view.kind === "mapeamento" && <MapeamentoGeral vagas={vagasFiltradas} />}
+          {view.kind === "kanban" && <KanbanVagas vagas={vagasFiltradas} />}
           {view.kind === "admin" && <AdminUsers />}
           {view.kind === "config" && <Configuracoes />}
           {view.kind === "vaga" && (vagaAtiva
