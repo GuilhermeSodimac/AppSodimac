@@ -599,3 +599,100 @@ export function diasAteShortlist(v: VagaLike): number | null {
   if (!Number.isFinite(ms) || ms < 0) return null;
   return Math.floor(ms / (1000 * 60 * 60 * 24));
 }
+
+// ============= SLA por cfg.dataPrevistaFechamento (Prazo de Fechamento) =============
+export type SlaCloseStatus = "sem_prazo" | "dentro" | "proximo" | "atraso" | "encerrada";
+
+export function slaCloseStatus(v: { cfg?: { dataAbertura?: string | null; dataPrevistaFechamento?: string | null } | Record<string, unknown>; dataFechamento?: string | null; statusVaga?: string | null; dataAbertura?: string | null; dataPrevistaFechamento?: string | null }): SlaCloseStatus {
+  const cfg = (v.cfg ?? {}) as { dataAbertura?: string | null; dataPrevistaFechamento?: string | null };
+  const encerrada = !!v.dataFechamento || (v.statusVaga && FORA_FLUXO.has(v.statusVaga));
+  if (encerrada) return "encerrada";
+  const prev = cfg.dataPrevistaFechamento ?? v.dataPrevistaFechamento ?? null;
+  if (!prev) return "sem_prazo";
+  const rest = diasRestantes(prev);
+  if (rest == null) return "sem_prazo";
+  if (rest < 0) return "atraso";
+  if (rest <= 5) return "proximo";
+  return "dentro";
+}
+
+export function diasRestantes(dataPrev: string | null | undefined): number | null {
+  if (!dataPrev) return null;
+  const d = new Date(dataPrev + "T23:59:59");
+  const ms = d.getTime() - Date.now();
+  if (!Number.isFinite(ms)) return null;
+  return Math.ceil(ms / (1000 * 60 * 60 * 24));
+}
+
+export function slaDiasTotal(dataAbertura?: string | null, dataPrev?: string | null): number | null {
+  if (!dataAbertura || !dataPrev) return null;
+  const a = new Date(dataAbertura).getTime();
+  const p = new Date(dataPrev).getTime();
+  if (!Number.isFinite(a) || !Number.isFinite(p)) return null;
+  return Math.max(0, Math.floor((p - a) / (1000 * 60 * 60 * 24)));
+}
+
+export function diasAbertoDe(dataAbertura?: string | null): number | null {
+  if (!dataAbertura) return null;
+  const a = new Date(dataAbertura).getTime();
+  if (!Number.isFinite(a)) return null;
+  return Math.max(0, Math.floor((Date.now() - a) / (1000 * 60 * 60 * 24)));
+}
+
+// ============= Comparativo salarial =============
+export type ComparativoSalarial = {
+  temDados: boolean;
+  salario?: number;
+  min?: number;
+  max?: number;
+  n: number;
+  mediana?: number;
+  minPret?: number;
+  maxPret?: number;
+  dentro: number;
+  acima: number;
+  abaixo: number;
+  aderencia: number; // 0-100
+  mensagem: string;
+};
+
+export function calcComparativoSalarial(
+  faixa: { salario?: number; min?: number; max?: number },
+  candidatos: Candidato[],
+): ComparativoSalarial {
+  const pret = candidatos.map((c) => c.pretensao).filter((n): n is number => typeof n === "number" && n > 0);
+  const stats = pret.length ? {
+    mediana: [...pret].sort((a, b) => a - b)[Math.floor(pret.length / 2)],
+    min: Math.min(...pret),
+    max: Math.max(...pret),
+  } : null;
+  const min = faixa.min ?? faixa.salario;
+  const max = faixa.max ?? faixa.salario;
+  const semFaixa = min == null && max == null;
+  const base: ComparativoSalarial = {
+    temDados: !!(pret.length && !semFaixa),
+    salario: faixa.salario, min: faixa.min, max: faixa.max,
+    n: pret.length,
+    mediana: stats?.mediana, minPret: stats?.min, maxPret: stats?.max,
+    dentro: 0, acima: 0, abaixo: 0, aderencia: 0,
+    mensagem: "",
+  };
+  if (semFaixa || !pret.length) {
+    base.mensagem = "Dados salariais insuficientes para análise.";
+    return base;
+  }
+  for (const p of pret) {
+    if (min != null && p < min) base.abaixo++;
+    else if (max != null && p > max) base.acima++;
+    else base.dentro++;
+  }
+  base.aderencia = pret.length ? Math.round((base.dentro / pret.length) * 100) : 0;
+  const med = stats!.mediana;
+  const withinMed = (min == null || med >= min) && (max == null || med <= max);
+  if (withinMed) base.mensagem = "Pretensão mediana dentro da faixa da vaga.";
+  else if (max != null && med > max) base.mensagem = "Pretensão mediana acima da faixa salarial prevista.";
+  else if (min != null && med < min) base.mensagem = "Pretensão mediana abaixo da faixa — mercado pode estar mais barato que o previsto.";
+  if (base.aderencia < 30) base.mensagem = `Baixa aderência salarial: apenas ${base.aderencia}% dos candidatos dentro da faixa.`;
+  else if (base.aderencia >= 70) base.mensagem = `Faixa salarial competitiva: ${base.aderencia}% dos candidatos dentro da faixa.`;
+  return base;
+}
