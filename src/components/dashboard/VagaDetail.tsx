@@ -11,6 +11,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { EditableCard, CardEditDialog, FieldRow, RowsEditor } from "./EditableCard";
 import { BaseMapeamento } from "./BaseMapeamento";
 import { ResponsavelSelect } from "./ResponsavelSelect";
+import { useProfiles } from "@/lib/profiles-store";
 
 import { EncerrarVagaDialog, SlaBadge } from "./EncerrarVagaDialog";
 import { slaStatus, diasEmAberto } from "@/lib/vagas-data";
