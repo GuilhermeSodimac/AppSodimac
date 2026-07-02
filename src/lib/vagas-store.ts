@@ -163,6 +163,10 @@ type State = {
   resetAll: () => Promise<void>;
 };
 
+type Channel = {
+  on: (type: string, filter: unknown, cb: (p: { eventType: string; new: unknown; old: unknown }) => void) => Channel;
+  subscribe: () => unknown;
+};
 // untyped helper because generated types may not include the new tables yet
 const db = supabase as unknown as {
   from: (t: string) => {
