@@ -323,24 +323,42 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
     : "—";
   const conversao = totalCand ? `${((totalAtivos / totalCand) * 100).toFixed(1)}%` : "—";
 
+  // Overview usa o escopo acessível completo (independente da Situação filtrada)
+  // para que Finalizadas/Interrompidas sempre apareçam por recrutador.
   const overviewPorRecrutador = useMemo(() => {
-    const byUser = new Map<string, { nome: string; vagas: number; mapeados: number; andamento: number; criticas: number; descartados: number }>();
-    for (const v of vagasFiltradas) {
+    const byUser = new Map<string, {
+      nome: string;
+      ativas: number;
+      finalizadas: number;
+      interrompidas: number;
+      mapeados: number;
+      andamento: number;
+      criticas: number;
+      descartados: number;
+    }>();
+    for (const v of escopoAcessivel) {
+      // aplica também o filtro de recrutador global, se houver
+      if (responsavel !== RH_TODOS && normalizaResponsavel(v.cfg.responsavel).toLowerCase() !== responsavel.toLowerCase()) {
+        const nomeReal = nomeResponsavel(v, profiles);
+        if (nomeReal.toLowerCase() !== responsavel.toLowerCase()) continue;
+      }
       const nome = nomeResponsavel(v, profiles);
       const key = v.responsavelUserId ?? nome;
-      const acc = byUser.get(key) ?? { nome, vagas: 0, mapeados: 0, andamento: 0, criticas: 0, descartados: 0 };
-      acc.vagas += 1;
+      const acc = byUser.get(key) ?? { nome, ativas: 0, finalizadas: 0, interrompidas: 0, mapeados: 0, andamento: 0, criticas: 0, descartados: 0 };
+      const st = v.statusVaga;
+      if (st === "Finalizada") acc.finalizadas += 1;
+      else if (st === "Congelada" || st === "Cancelada") acc.interrompidas += 1;
+      else acc.ativas += 1;
       acc.mapeados += v.candidatos.length;
       acc.andamento += ativos(v.candidatos);
       acc.descartados += descartados(v.candidatos);
-      if (v.cfg.criticidade === "Crítica") acc.criticas += 1;
+      if (v.cfg.criticidade === "Crítica" && st !== "Finalizada" && st !== "Congelada" && st !== "Cancelada") acc.criticas += 1;
       byUser.set(key, acc);
     }
-    return Array.from(byUser.values()).sort((a, b) => b.vagas - a.vagas || b.mapeados - a.mapeados);
-  }, [vagasFiltradas, profiles]);
+    return Array.from(byUser.values()).sort((a, b) => (b.ativas - a.ativas) || (b.mapeados - a.mapeados));
+  }, [escopoAcessivel, profiles, responsavel]);
 
-  const maxVagas = Math.max(1, ...overviewPorRecrutador.map((c) => c.vagas));
-  const maxMapeados = Math.max(1, ...overviewPorRecrutador.map((c) => c.mapeados));
+  const totalMapeadosOverview = Math.max(1, overviewPorRecrutador.reduce((s, c) => s + c.mapeados, 0));
 
   const [viewMode, setViewMode] = useState<"cards" | "compacta" | "tabela">("cards");
 
