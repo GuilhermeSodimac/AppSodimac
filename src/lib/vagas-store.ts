@@ -382,6 +382,9 @@ export const useVagasStore = create<State>((set, get) => ({
     if ("dataPrevistaShortlist" in patch) row.data_prevista_shortlist = patch.dataPrevistaShortlist;
     if ("dataEnvioShortlist" in patch) row.data_envio_shortlist = patch.dataEnvioShortlist;
     await db.from("vagas").update(row).eq("id", id);
+  },
+
+
 
   resetAll: async () => {
     await db.from("vagas").delete().neq("id", "__never__");
