@@ -245,7 +245,37 @@ export const useVagasStore = create<State>((set, get) => ({
     const cfg = { ...cur.cfg, responsavel: nome || cur.cfg.responsavel };
     set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, cfg, responsavelUserId: userId } : v)) }));
     await db.from("vagas").update({ cfg, responsavel_user_id: userId } as unknown as Record<string, unknown>).eq("id", id);
+    // Sincroniza vaga_access: garante papel 'principal' para o novo responsável
+    if (userId) {
+      await db.from("vaga_access").upsert([{ vaga_id: id, user_id: userId, papel: "principal" }] as unknown as Record<string, unknown>);
+    }
   },
+
+  addResponsavelSecundario: async (vagaId, userId) => {
+    const cur = get().vagas.find((v) => v.id === vagaId);
+    if (!cur) return;
+    if ((cur.responsaveisSecundarios ?? []).includes(userId)) return;
+    if (cur.responsavelUserId === userId) return;
+    set((s) => ({
+      vagas: s.vagas.map((v) => v.id === vagaId
+        ? { ...v, responsaveisSecundarios: [...(v.responsaveisSecundarios ?? []), userId] }
+        : v),
+    }));
+    await db.from("vaga_access").upsert([{ vaga_id: vagaId, user_id: userId, papel: "secundario" }] as unknown as Record<string, unknown>);
+  },
+
+  removeResponsavelSecundario: async (vagaId, userId) => {
+    set((s) => ({
+      vagas: s.vagas.map((v) => v.id === vagaId
+        ? { ...v, responsaveisSecundarios: (v.responsaveisSecundarios ?? []).filter((u) => u !== userId) }
+        : v),
+    }));
+    // delete single row
+    await (supabase as unknown as {
+      from: (t: string) => { delete: () => { eq: (c: string, v: string) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => Promise<unknown> } } } };
+    }).from("vaga_access").delete().eq("vaga_id", vagaId).eq("user_id", userId).eq("papel", "secundario");
+  },
+
 
   setOverrides: async (id, patch) => {
     const cur = get().vagas.find((v) => v.id === id);
