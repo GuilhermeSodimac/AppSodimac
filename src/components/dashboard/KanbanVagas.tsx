@@ -4,7 +4,7 @@ import { useVagasStore, STATUS_VAGA_FLUXO, STATUS_VAGA_FORA_FLUXO, type StatusVa
 import { useAuth } from "@/lib/auth-store";
 import { KanbanSquare, Lock } from "lucide-react";
 import { ativos } from "@/lib/vagas-data";
-import { nomeResponsavel } from "@/lib/filter-store";
+import { nomeResponsavel, useFilters } from "@/lib/filter-store";
 import { useProfiles } from "@/lib/profiles-store";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
@@ -62,6 +62,8 @@ export function KanbanVagas({ vagas }: { vagas: Vaga[] }) {
   const setStatusVaga = useVagasStore((s) => s.setStatusVaga);
   const encerrarVaga = useVagasStore((s) => s.encerrarVaga);
   const { isWriter, isRecruiter, userId } = useAuth();
+  const situacao = useFilters((s) => s.situacaoVaga);
+  const mostrarForaFluxo = situacao !== "ativas";
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const [encerrar, setEncerrar] = useState<{ vagaId: string; status: "Finalizada" | "Congelada" | "Cancelada" } | null>(null);
   const [motivo, setMotivo] = useState("");
@@ -122,8 +124,8 @@ export function KanbanVagas({ vagas }: { vagas: Vaga[] }) {
             {STATUS_VAGA_FLUXO.map((s) => (
               <Coluna key={s} status={s} vagas={porStatus[s] ?? []} canDrag={isWriter} />
             ))}
-            <div className="w-px bg-border mx-2" />
-            {STATUS_VAGA_FORA_FLUXO.map((s) => (
+            {mostrarForaFluxo && <div className="w-px bg-border mx-2" />}
+            {mostrarForaFluxo && STATUS_VAGA_FORA_FLUXO.map((s) => (
               <Coluna key={s} status={s} vagas={porStatus[s] ?? []} canDrag={isWriter} />
             ))}
           </div>

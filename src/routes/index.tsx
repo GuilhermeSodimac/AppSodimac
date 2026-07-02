@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { initSync, useVagasStore } from "@/lib/vagas-store";
 import { initListsFromTextos } from "@/lib/lists-store";
 import { useAuth } from "@/lib/auth-store";
-import { useFilters, filtraVagasPorResponsavel } from "@/lib/filter-store";
+import { useFilters, filtraVagasPorResponsavel, filtraVagasPorSituacao } from "@/lib/filter-store";
 import { useProfiles } from "@/lib/profiles-store";
 import { Consolidado } from "@/components/dashboard/Consolidado";
 import { VagaDetail } from "@/components/dashboard/VagaDetail";
@@ -55,11 +55,14 @@ function Page() {
 
   useEffect(() => { if (loaded) initListsFromTextos(); }, [loaded]);
 
+  const situacao = useFilters((s) => s.situacaoVaga);
+  const vagasAcessiveis = useMemo(() => (
+    isRecruiter ? vagas.filter((v) => v.responsavelUserId === userId || (v.responsaveisSecundarios ?? []).includes(userId!)) : vagas
+  ), [vagas, isRecruiter, userId]);
   const vagasFiltradas = useMemo(() => {
-    // Recrutador: força restrição às vagas em que é responsável (defesa em profundidade — RLS também aplica).
-    const base = isRecruiter ? vagas.filter((v) => v.responsavelUserId === userId || (v.responsaveisSecundarios ?? []).includes(userId!)) : vagas;
-    return filtraVagasPorResponsavel(base, responsavel);
-  }, [vagas, responsavel, isRecruiter, userId]);
+    const porResp = filtraVagasPorResponsavel(vagasAcessiveis, responsavel);
+    return filtraVagasPorSituacao(porResp, situacao);
+  }, [vagasAcessiveis, responsavel, situacao]);
 
   if (!ready || !userId || !loaded) {
     return (
@@ -79,7 +82,7 @@ function Page() {
     <div className="min-h-screen bg-background flex">
       <AppSidebar view={view} onChange={setView} vagasFiltradas={vagasFiltradas} />
       <div className="flex-1 min-w-0 flex flex-col">
-        <GlobalFilters />
+        <GlobalFilters vagasAcessiveis={vagasAcessiveis} />
         <main className="flex-1 px-4 md:px-8 py-6 md:py-8">
           {(view.kind === "exec" || view.kind === "vagas") && (
             <Consolidado

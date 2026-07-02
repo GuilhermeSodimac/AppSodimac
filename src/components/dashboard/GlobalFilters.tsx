@@ -1,10 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Eye, Pencil, Lock } from "lucide-react";
 import { useAuth } from "@/lib/auth-store";
-import { useFilters, listaResponsaveisDeProfiles, RH_TODOS } from "@/lib/filter-store";
+import { useFilters, listaResponsaveisDeProfiles, RH_TODOS, contaSituacoes, type SituacaoVaga } from "@/lib/filter-store";
 import { useProfiles } from "@/lib/profiles-store";
+import type { Vaga } from "@/lib/vagas-store";
 
-export function GlobalFilters() {
+export function GlobalFilters({ vagasAcessiveis }: { vagasAcessiveis: Vaga[] }) {
+  const situacao = useFilters((s) => s.situacaoVaga);
+  const setSituacao = useFilters((s) => s.setSituacaoVaga);
+  const counts = useMemo(() => contaSituacoes(vagasAcessiveis), [vagasAcessiveis]);
+  const situacoes: { id: SituacaoVaga; label: string; count: number }[] = [
+    { id: "ativas", label: "Ativas", count: counts.ativa },
+    { id: "todas", label: "Todas", count: vagasAcessiveis.length },
+    { id: "congeladas", label: "Congeladas", count: counts.congelada },
+    { id: "canceladas", label: "Canceladas", count: counts.cancelada },
+    { id: "finalizadas", label: "Finalizadas", count: counts.finalizada },
+  ];
   const responsavel = useFilters((s) => s.responsavelRH);
   const setResponsavel = useFilters((s) => s.setResponsavelRH);
   const modo = useFilters((s) => s.modoEdicao);
@@ -50,6 +61,23 @@ export function GlobalFilters() {
             )}
           </div>
         )}
+
+        <div className="flex items-center gap-1 flex-wrap" role="group" aria-label="Situação da vaga">
+          <span className="text-muted-foreground uppercase tracking-wider text-[10px] mr-1">Situação</span>
+          {situacoes.map((s) => {
+            const active = situacao === s.id;
+            return (
+              <button
+                key={s.id}
+                onClick={() => setSituacao(s.id)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${active ? "bg-primary text-primary-foreground" : "border border-input text-foreground hover:bg-muted"}`}
+              >
+                {s.label}
+                <span className={`tabular-nums text-[10px] rounded-full px-1.5 ${active ? "bg-primary-foreground/20" : "bg-muted-foreground/10 text-muted-foreground"}`}>{s.count}</span>
+              </button>
+            );
+          })}
+        </div>
 
         <div className="ml-auto flex items-center gap-2">
           {isWriter && (
