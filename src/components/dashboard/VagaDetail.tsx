@@ -210,20 +210,20 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
               : "info"
             } />
             <HealthCell label="Dias em aberto" value={dias != null ? `${dias}d` : "—"} tone={
-              sla === "em_atraso" ? "danger" : sla === "risco" ? "warn" : "default"
+              sla === "em_atraso" ? "danger" : "default"
             } />
             <HealthCell label="SLA" value={
               sla === "em_atraso" ? "Em atraso"
-              : sla === "risco" ? "Em risco"
               : sla === "no_prazo" ? "No prazo"
               : sla === "encerrada" ? "Encerrada"
               : "Sem prazo"
-            } tone={sla === "em_atraso" ? "danger" : sla === "risco" ? "warn" : sla === "no_prazo" ? "success" : "default"} />
+            } tone={sla === "em_atraso" ? "danger" : sla === "no_prazo" ? "success" : "default"} />
             <HealthCell label="Data de abertura" value={vaga.dataAbertura ?? cfg.dataAbertura ?? "—"} />
             <HealthCell label="Previsão fechamento" value={cfg.dataPrevistaFechamento ?? "—"} />
           </div>
         </div>
       </EditableCard>
+
 
 
       <Tabs defaultValue="resumo" className="w-full">
