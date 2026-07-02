@@ -51,6 +51,7 @@ export type Vaga = {
   overrides?: Overrides;
   ordem?: number;
   responsavelUserId?: string | null;
+  responsaveisSecundarios?: string[];
   statusVaga?: StatusVaga | null;
   dataAbertura?: string | null;
   dataPrevistaShortlist?: string | null;
