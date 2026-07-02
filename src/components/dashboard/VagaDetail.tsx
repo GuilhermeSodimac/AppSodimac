@@ -759,7 +759,7 @@ function brl(n?: number) {
   });
 }
 
-function InformacoesVagaBlock({
+function InformacoesVagaFields({
   vaga,
   onPatch,
 }: {
@@ -768,101 +768,56 @@ function InformacoesVagaBlock({
 }) {
   const cfg = vaga.cfg;
   return (
-    <Section
-      title="Informações da Vaga"
-      subtitle="Salário, benefícios, gestor imediato, contrato e mais"
-    >
-      <div className="card-elev p-5 grid md:grid-cols-3 gap-3 text-sm">
-        <InfoNum
-          label="Salário da vaga"
-          value={cfg.salario}
-          onChange={(n) => onPatch({ salario: n })}
-        />
-        <InfoNum
-          label="Faixa mínima"
-          value={cfg.salarioMin}
-          onChange={(n) => onPatch({ salarioMin: n })}
-        />
-        <InfoNum
-          label="Faixa máxima"
-          value={cfg.salarioMax}
-          onChange={(n) => onPatch({ salarioMax: n })}
-        />
-        <InfoTxt
-          label="Gestor imediato"
-          value={cfg.gestor ?? ""}
-          onChange={(v) => onPatch({ gestor: v })}
-        />
-        <InfoTxt
-          label="Diretoria"
-          value={cfg.diretoria ?? ""}
-          onChange={(v) => onPatch({ diretoria: v })}
-        />
-        <InfoTxt
-          label="Tipo de contrato"
-          value={cfg.tipoContrato ?? ""}
-          onChange={(v) => onPatch({ tipoContrato: v })}
-          placeholder="CLT / PJ"
-        />
-        <InfoTxt label="Nível" value={cfg.nivel ?? ""} onChange={(v) => onPatch({ nivel: v })} />
-        <InfoTxt
-          label="Motivo da abertura"
-          value={cfg.motivoAbertura ?? ""}
-          onChange={(v) => onPatch({ motivoAbertura: v })}
-        />
-        <div className="space-y-1">
-          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-            Tipo de abertura
-          </div>
-          <select
-            className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
-            value={cfg.tipoAbertura ?? ""}
-            onChange={(e) =>
-              onPatch({
-                tipoAbertura: (e.target.value || "") as "" | "Substituição" | "Aumento de quadro",
-              })
-            }
-          >
-            <option value="">—</option>
-            <option value="Substituição">Substituição</option>
-            <option value="Aumento de quadro">Aumento de quadro</option>
-          </select>
-        </div>
-        <label className="space-y-1 flex flex-col">
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-            Confidencial
-          </span>
-          <span className="h-9 flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={!!cfg.confidencial}
-              onChange={(e) => onPatch({ confidencial: e.target.checked })}
-            />
-            Vaga confidencial
-          </span>
-        </label>
-        <div className="md:col-span-3">
-          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-            Benefícios
-          </div>
-          <textarea
-            className="w-full min-h-[64px] rounded-md border p-2 text-sm mt-1"
-            value={cfg.beneficios ?? ""}
-            onChange={(e) => onPatch({ beneficios: e.target.value })}
-          />
-        </div>
-        <div className="md:col-span-3">
-          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-            Observações gerais
-          </div>
-          <textarea
-            className="w-full min-h-[64px] rounded-md border p-2 text-sm mt-1"
-            value={cfg.obsVaga ?? ""}
-            onChange={(e) => onPatch({ obsVaga: e.target.value })}
-          />
-        </div>
+    <div className="grid md:grid-cols-2 gap-3 text-sm">
+      <InfoNum label="Salário da vaga" value={cfg.salario} onChange={(n) => onPatch({ salario: n })} />
+      <InfoNum label="Faixa mínima" value={cfg.salarioMin} onChange={(n) => onPatch({ salarioMin: n })} />
+      <InfoNum label="Faixa máxima" value={cfg.salarioMax} onChange={(n) => onPatch({ salarioMax: n })} />
+      <InfoTxt label="Diretoria" value={cfg.diretoria ?? ""} onChange={(v) => onPatch({ diretoria: v })} />
+      <InfoTxt label="Tipo de contrato" value={cfg.tipoContrato ?? ""} onChange={(v) => onPatch({ tipoContrato: v })} placeholder="CLT / PJ" />
+      <InfoTxt label="Nível" value={cfg.nivel ?? ""} onChange={(v) => onPatch({ nivel: v })} />
+      <InfoTxt label="Motivo da abertura" value={cfg.motivoAbertura ?? ""} onChange={(v) => onPatch({ motivoAbertura: v })} />
+      <div className="space-y-1">
+        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Tipo de abertura</div>
+        <select
+          className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+          value={cfg.tipoAbertura ?? ""}
+          onChange={(e) =>
+            onPatch({ tipoAbertura: (e.target.value || "") as "" | "Substituição" | "Aumento de quadro" })
+          }
+        >
+          <option value="">—</option>
+          <option value="Substituição">Substituição</option>
+          <option value="Aumento de quadro">Aumento de quadro</option>
+        </select>
       </div>
-    </Section>
+      <label className="space-y-1 flex flex-col md:col-span-2">
+        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Confidencial</span>
+        <span className="h-9 flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={!!cfg.confidencial}
+            onChange={(e) => onPatch({ confidencial: e.target.checked })}
+          />
+          Vaga confidencial
+        </span>
+      </label>
+      <div className="md:col-span-2">
+        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Benefícios</div>
+        <textarea
+          className="w-full min-h-[64px] rounded-md border p-2 text-sm mt-1"
+          value={cfg.beneficios ?? ""}
+          onChange={(e) => onPatch({ beneficios: e.target.value })}
+        />
+      </div>
+      <div className="md:col-span-2">
+        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Observações gerais</div>
+        <textarea
+          className="w-full min-h-[64px] rounded-md border p-2 text-sm mt-1"
+          value={cfg.obsVaga ?? ""}
+          onChange={(e) => onPatch({ obsVaga: e.target.value })}
+        />
+      </div>
+    </div>
   );
 }
 
