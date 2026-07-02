@@ -191,11 +191,48 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
       </Tabs>
 
 
+      {/* Controle operacional */}
+      <div className="card-elev p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-3 justify-between">
+          <div className="flex items-center gap-3">
+            <h3 className="text-sm font-semibold">Controle operacional</h3>
+            <SlaBadge status={sla} />
+            {dias != null && <span className="text-xs text-muted-foreground">{dias} dia(s) em aberto</span>}
+            {encerrada && vaga.statusVaga && (
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium">
+                {vaga.statusVaga}{vaga.dataFechamento ? ` · ${vaga.dataFechamento}` : ""}
+              </span>
+            )}
+          </div>
+          {canWrite && !encerrada && (
+            <Button variant="outline" size="sm" onClick={() => setOpenEncerrar(true)}>
+              <XCircle className="h-3.5 w-3.5 mr-1" /> Fechar vaga
+            </Button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <DateField label="Data de abertura" value={vaga.dataAbertura ?? ""} disabled={!canWrite}
+            onChange={(v) => setVagaDates(vaga.id, { dataAbertura: v || null })} />
+          <DateField label="Data prevista shortlist" value={vaga.dataPrevistaShortlist ?? ""} disabled={!canWrite}
+            onChange={(v) => setVagaDates(vaga.id, { dataPrevistaShortlist: v || null })} />
+          <DateField label="Data envio shortlist" value={vaga.dataEnvioShortlist ?? ""} disabled={!canWrite}
+            onChange={(v) => setVagaDates(vaga.id, { dataEnvioShortlist: v || null })} />
+        </div>
+        {vaga.motivoFechamento && (
+          <div className="text-xs text-muted-foreground">
+            <strong>Motivo do encerramento:</strong> {vaga.motivoFechamento}
+          </div>
+        )}
+      </div>
+
       <div className="pt-4 border-t border-border flex justify-end">
         <Button variant="ghost" size="sm" className="text-danger" onClick={() => { if (confirm(`Remover a vaga "${vaga.nome}"?`)) removeVaga(vaga.id); }}>
           Remover esta vaga
         </Button>
       </div>
+
+      <EncerrarVagaDialog open={openEncerrar} onOpenChange={setOpenEncerrar} vagaId={vaga.id} vagaNome={vaga.nome} />
+
 
       {/* DIALOGS */}
       <CardEditDialog open={openHeader} onOpenChange={setOpenHeader} title="Editar reporte individual"
