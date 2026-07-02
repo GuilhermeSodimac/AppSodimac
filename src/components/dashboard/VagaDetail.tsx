@@ -347,3 +347,103 @@ function SelectChip({ label, value, options, onChange }: { label: string; value:
 function Empty() {
   return <div className="text-sm text-muted-foreground py-8 text-center">Sem dados ainda — importe a planilha ou clique no lápis para editar.</div>;
 }
+
+function ResponsaveisSecundariosPanel({
+  vaga, canManage, onAdd, onRemove,
+}: {
+  vaga: Vaga;
+  canManage: boolean;
+  onAdd: (userId: string) => Promise<void> | void;
+  onRemove: (userId: string) => Promise<void> | void;
+}) {
+  const [selected, setSelected] = useState<string>("");
+  const profiles = useProfilesList();
+  const secundarios = vaga.responsaveisSecundarios ?? [];
+  const disponiveis = profiles.filter((p) =>
+    p.status === "ativo" &&
+    p.user_id !== vaga.responsavelUserId &&
+    !secundarios.includes(p.user_id),
+  );
+
+  const nomeDe = (uid: string) => {
+    const p = profiles.find((x) => x.user_id === uid);
+    return p ? (p.nome || p.email) : uid;
+  };
+
+  return (
+    <div className="rounded-md border border-border/60 bg-muted/30 p-3 space-y-2">
+      <div className="flex items-center justify-between">
+        <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
+          Responsáveis RH adicionais
+        </div>
+        {!canManage && (
+          <span className="text-[10px] text-muted-foreground">Somente Admin ou Responsável principal podem alterar</span>
+        )}
+      </div>
+
+      {secundarios.length === 0 ? (
+        <div className="text-xs text-muted-foreground">Nenhum responsável adicional. A vaga é gerida somente pelo Responsável principal.</div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {secundarios.map((uid) => (
+            <span key={uid} className="inline-flex items-center gap-2 rounded-full bg-background border border-border px-2.5 py-1 text-xs">
+              <span>{nomeDe(uid)}</span>
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={() => onRemove(uid)}
+                  className="text-muted-foreground hover:text-danger"
+                  title="Remover responsável"
+                >
+                  ×
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {canManage && (
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <select
+            value={selected}
+            onChange={(e) => setSelected(e.target.value)}
+            className="h-8 rounded-md border border-input bg-background px-2 text-xs min-w-[220px]"
+          >
+            <option value="">Adicionar responsável…</option>
+            {disponiveis.map((p) => (
+              <option key={p.user_id} value={p.user_id}>
+                {(p.nome || p.email)} {p.role === "recrutador" ? "(Recrutador)" : p.role === "admin" ? "(Admin)" : p.role === "editor" ? "(Editor)" : ""}
+              </option>
+            ))}
+          </select>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!selected}
+            onClick={async () => {
+              if (!selected) return;
+              await onAdd(selected);
+              setSelected("");
+            }}
+          >
+            Adicionar
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function useProfilesList() {
+  // Lazy import to avoid circulars at module top
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const mod = require("@/lib/profiles-store") as typeof import("@/lib/profiles-store");
+  const profiles = mod.useProfiles((s) => s.profiles);
+  const loaded = mod.useProfiles((s) => s.loaded);
+  const load = mod.useProfiles((s) => s.load);
+  // trigger initial load
+  if (!loaded) { void load(); }
+  return profiles;
+}
+
