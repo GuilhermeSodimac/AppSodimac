@@ -4,7 +4,7 @@ import { useVagasStore, STATUS_VAGA_FLUXO, STATUS_VAGA_FORA_FLUXO, type StatusVa
 import { useAuth } from "@/lib/auth-store";
 import { KanbanSquare, Lock } from "lucide-react";
 import { ativos } from "@/lib/vagas-data";
-import { nomeResponsavel } from "@/lib/filter-store";
+import { nomeResponsavel, useFilters } from "@/lib/filter-store";
 import { useProfiles } from "@/lib/profiles-store";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
