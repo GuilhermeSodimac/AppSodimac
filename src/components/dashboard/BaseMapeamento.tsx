@@ -266,6 +266,16 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
                         c.pretensao ? c.pretensao.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }) : "—"
                       )}
                     </td>
+                    <td className="px-3 py-2">
+                      {canWrite
+                        ? <input type="date" value={c.data_entrevista_rh ?? ""} onChange={(e) => patch(c, { data_entrevista_rh: e.target.value || undefined })} className="h-7 rounded-md border border-input bg-transparent px-1 text-xs" />
+                        : <span className="text-xs text-muted-foreground tabular-nums">{c.data_entrevista_rh ?? "—"}</span>}
+                    </td>
+                    <td className="px-3 py-2">
+                      {canWrite
+                        ? <input type="date" value={c.data_entrevista_gestao ?? ""} onChange={(e) => patch(c, { data_entrevista_gestao: e.target.value || undefined })} className="h-7 rounded-md border border-input bg-transparent px-1 text-xs" />
+                        : <span className="text-xs text-muted-foreground tabular-nums">{c.data_entrevista_gestao ?? "—"}</span>}
+                    </td>
                     <td className="px-3 py-2 min-w-[240px] max-w-[360px]">
                       <ObsCell value={c.observacoes} onOpen={() => setObsOpen(c)} />
                     </td>
