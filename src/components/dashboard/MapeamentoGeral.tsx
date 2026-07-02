@@ -398,6 +398,8 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
                       <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] ${catBadge(r.categoria)}`}>{c.status ?? "—"}</span>
                     </td>
                     <td className="px-3 py-2 text-muted-foreground">{isMotivoVazio(c.motivo) ? "—" : c.motivo}</td>
+                    <td className="px-3 py-2 text-muted-foreground tabular-nums">{c.data_entrevista_rh ?? "—"}</td>
+                    <td className="px-3 py-2 text-muted-foreground tabular-nums">{c.data_entrevista_gestao ?? "—"}</td>
                     <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
                       {c.pretensao != null && Number.isFinite(c.pretensao) ? brl(c.pretensao) : "—"}
                     </td>
