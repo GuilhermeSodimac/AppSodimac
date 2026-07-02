@@ -156,6 +156,7 @@ type State = {
   setTexto: (key: string, value: string) => Promise<void>;
   setStatusVaga: (id: string, status: StatusVaga) => Promise<void>;
   encerrarVaga: (id: string, status: "Finalizada" | "Congelada" | "Cancelada", motivo?: string) => Promise<void>;
+  setVagaDates: (id: string, patch: Partial<Pick<Vaga, "dataAbertura" | "dataPrevistaShortlist" | "dataEnvioShortlist">>) => Promise<void>;
   resetAll: () => Promise<void>;
 };
 
