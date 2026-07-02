@@ -155,6 +155,11 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
             </EditableCard>
           </Section>
 
+          <InformacoesVagaBlock vaga={vaga} onPatch={(patch) => setCfg(vaga.id, patch)} />
+          <ComparativoSalarialBlock vaga={vaga} />
+          <SlaBlock vaga={vaga} onPatch={(patch) => setCfg(vaga.id, patch)} canWrite={canWrite} />
+
+
           <div className="grid md:grid-cols-2 gap-6">
             <EditableCard onOpenEditor={() => { setFunilDraft(funilData); setOpenFunil(true); }} title="Editar funil">
               <div className="card-elev p-6 pr-12">
