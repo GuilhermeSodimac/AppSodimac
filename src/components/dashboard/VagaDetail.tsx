@@ -223,6 +223,14 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
           <DateField label="Data envio shortlist" value={vaga.dataEnvioShortlist ?? ""} disabled={!canWrite}
             onChange={(v) => setVagaDates(vaga.id, { dataEnvioShortlist: v || null })} />
         </div>
+
+        <ResponsaveisSecundariosPanel
+          vaga={vaga}
+          canManage={canManageAccess}
+          onAdd={(uid) => addResponsavelSecundario(vaga.id, uid)}
+          onRemove={(uid) => removeResponsavelSecundario(vaga.id, uid)}
+        />
+
         {vaga.motivoFechamento && (
           <div className="text-xs text-muted-foreground">
             <strong>Motivo do encerramento:</strong> {vaga.motivoFechamento}
