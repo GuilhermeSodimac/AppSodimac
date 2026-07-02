@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Eye, Pencil, Lock } from "lucide-react";
 import { useAuth } from "@/lib/auth-store";
-import { useFilters, listaResponsaveisDeProfiles, RH_TODOS } from "@/lib/filter-store";
+import { useFilters, listaResponsaveisDeProfiles, RH_TODOS, contaSituacoes, type SituacaoVaga } from "@/lib/filter-store";
 import { useProfiles } from "@/lib/profiles-store";
+import type { Vaga } from "@/lib/vagas-store";
 
 export function GlobalFilters() {
   const responsavel = useFilters((s) => s.responsavelRH);
