@@ -586,6 +586,6 @@ export function exportVagaBase(vaga: Vaga, candidatos: Candidato[]) {
   const ws = XLSX.utils.aoa_to_sheet(rows);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Candidatos");
-  const safe = vaga.nome.replace(/[^\w\-]+/g, "_").slice(0, 40);
+  const safe = vaga.nome.replace(/[^\w-]+/g, "_").slice(0, 40);
   XLSX.writeFile(wb, `mapeamento-${safe}.xlsx`);
 }
