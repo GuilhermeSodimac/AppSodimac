@@ -24,7 +24,9 @@ export type Candidato = {
   telefone?: string;
   email?: string;
   cidade_uf?: string;
+  /** @deprecated — não usar em UI nova */
   etapa?: string;
+  /** @deprecated — não usar em UI nova */
   interesse?: string;
   senioridade?: string;
   fit_tecnico?: string;
@@ -32,10 +34,15 @@ export type Candidato = {
   responsavel_rh?: string;
   fonte?: string;
   observacoes?: string;
+  /** @deprecated — não usar em UI nova */
   proxima_acao?: string;
   data_abordagem?: string;
+  /** @deprecated — não usar em UI nova */
   data_ultimo_retorno?: string;
+  /** @deprecated — não usar em UI nova */
   data_proxima_acao?: string;
+  data_entrevista_rh?: string;
+  data_entrevista_gestao?: string;
   extras?: Record<string, string>;
   historico?: HistoricoEntry[];
 };
