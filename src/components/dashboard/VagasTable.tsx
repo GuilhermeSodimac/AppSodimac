@@ -97,6 +97,12 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
                   <td className="px-4 py-3 text-right tabular-nums">{descartados(v.candidatos)}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{sr}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{pret ? formatBRL(pret.mediana) : "—"}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5">
+                      <SlaBadge status={slaStatus(v)} />
+                      {(() => { const d = diasEmAberto(v); return d != null ? <span className="text-[11px] text-muted-foreground">{d}d</span> : null; })()}
+                    </div>
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground text-xs max-w-[280px] truncate">{v.cfg.proximoPasso}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1 justify-end">
