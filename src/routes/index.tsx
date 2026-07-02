@@ -57,7 +57,7 @@ function Page() {
 
   const vagasFiltradas = useMemo(() => {
     // Recrutador: força restrição às vagas em que é responsável (defesa em profundidade — RLS também aplica).
-    const base = isRecruiter ? vagas.filter((v) => v.responsavelUserId === userId) : vagas;
+    const base = isRecruiter ? vagas.filter((v) => v.responsavelUserId === userId || (v.responsaveisSecundarios ?? []).includes(userId!)) : vagas;
     return filtraVagasPorResponsavel(base, responsavel);
   }, [vagas, responsavel, isRecruiter, userId]);
 

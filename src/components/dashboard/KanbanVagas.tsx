@@ -68,7 +68,7 @@ export function KanbanVagas({ vagas }: { vagas: Vaga[] }) {
 
   const podeArrastar = (v: Vaga) => {
     if (!isWriter) return false;
-    if (isRecruiter) return v.responsavelUserId === userId;
+    if (isRecruiter) return !!userId && (v.responsavelUserId === userId || (v.responsaveisSecundarios ?? []).includes(userId));
     return true;
   };
 

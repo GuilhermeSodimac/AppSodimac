@@ -22,7 +22,7 @@ export function BaseMapeamento({ vaga }: { vaga: Vaga }) {
   const { isWriter, isAdmin, isRecruiter, userId, email } = useAuth();
   const modo = useFilters((s) => s.modoEdicao);
   // Recrutador só pode escrever se for responsável pela vaga
-  const ownsVaga = !isRecruiter || (!!vaga.responsavelUserId && vaga.responsavelUserId === userId);
+  const ownsVaga = !isRecruiter || (!!userId && (vaga.responsavelUserId === userId || (vaga.responsaveisSecundarios ?? []).includes(userId)));
   const canWrite = isWriter && modo && ownsVaga;
   const { statusOptionsFor, motivoOptionsFor, ensureStatus, ensureMotivos, detectNewStatus, detectNewMotivos } = useLists();
 

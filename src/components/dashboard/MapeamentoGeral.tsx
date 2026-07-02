@@ -33,7 +33,7 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
 
   // Vagas em que o usuário pode escrever (recrutador → só responsável)
   const vagasEscrita = useMemo(
-    () => vagas.filter((v) => !isRecruiter || (v.responsavelUserId === userId)),
+    () => vagas.filter((v) => !isRecruiter || (!!userId && (v.responsavelUserId === userId || (v.responsaveisSecundarios ?? []).includes(userId)))),
     [vagas, isRecruiter, userId],
   );
   const vagaOptions: VagaOption[] = vagasEscrita.map((v) => ({ id: v.id, nome: v.nome }));
