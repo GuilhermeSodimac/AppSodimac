@@ -357,6 +357,23 @@ export const useVagasStore = create<State>((set, get) => ({
     await db.from("textos").upsert({ key, value });
   },
 
+  setStatusVaga: async (id, status) => {
+    set((s) => ({ vagas: s.vagas.map((v) => (v.id === id ? { ...v, statusVaga: status } : v)) }));
+    await db.from("vagas").update({ status_vaga: status } as unknown as Record<string, unknown>).eq("id", id);
+  },
+
+  encerrarVaga: async (id, status, motivo) => {
+    const hoje = new Date().toISOString().slice(0, 10);
+    set((s) => ({
+      vagas: s.vagas.map((v) =>
+        v.id === id ? { ...v, statusVaga: status, dataFechamento: hoje, motivoFechamento: motivo ?? null } : v,
+      ),
+    }));
+    await db.from("vagas").update({
+      status_vaga: status, data_fechamento: hoje, motivo_fechamento: motivo ?? null,
+    } as unknown as Record<string, unknown>).eq("id", id);
+  },
+
   resetAll: async () => {
     await db.from("vagas").delete().neq("id", "__never__");
     await db.from("textos").delete().neq("key", "__never__");
