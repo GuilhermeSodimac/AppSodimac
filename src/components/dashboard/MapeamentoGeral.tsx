@@ -350,6 +350,8 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
                 <th className="text-left px-3 py-2">Responsável</th>
                 <th className="text-left px-3 py-2">Status</th>
                 <th className="text-left px-3 py-2">Motivo de descarte</th>
+                <th className="text-left px-3 py-2 w-24">Entr. RH</th>
+                <th className="text-left px-3 py-2 w-24">Entr. Gestão</th>
                 <th className="text-right px-3 py-2">Pretensão</th>
                 <th className="text-right px-3 py-2 w-24">Ações</th>
               </tr>
