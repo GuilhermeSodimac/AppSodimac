@@ -87,6 +87,7 @@ function Page() {
           {(view.kind === "exec" || view.kind === "vagas") && (
             <Consolidado
               vagas={vagasFiltradas}
+              vagasAcessiveis={vagasAcessiveis}
               onOpenVaga={(id) => setView({ kind: "vaga", id })}
               onGoToImportacao={() => setView({ kind: "importacao" })}
             />
