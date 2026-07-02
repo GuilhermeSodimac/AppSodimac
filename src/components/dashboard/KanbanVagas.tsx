@@ -124,8 +124,8 @@ export function KanbanVagas({ vagas }: { vagas: Vaga[] }) {
             {STATUS_VAGA_FLUXO.map((s) => (
               <Coluna key={s} status={s} vagas={porStatus[s] ?? []} canDrag={isWriter} />
             ))}
-            <div className="w-px bg-border mx-2" />
-            {STATUS_VAGA_FORA_FLUXO.map((s) => (
+            {mostrarForaFluxo && <div className="w-px bg-border mx-2" />}
+            {mostrarForaFluxo && STATUS_VAGA_FORA_FLUXO.map((s) => (
               <Coluna key={s} status={s} vagas={porStatus[s] ?? []} canDrag={isWriter} />
             ))}
           </div>
