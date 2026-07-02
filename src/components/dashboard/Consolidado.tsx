@@ -252,6 +252,19 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
   const criticas = vagasFiltradas.filter((v) => v.cfg.criticidade === "Crítica").length;
   const naoInformouMotivo = vagasFiltradas.reduce((s, v) => s + contarNaoInformouMotivo(v.candidatos), 0);
 
+  // SLA & status operacional
+  const isEncerrada = (v: Vaga) => v.statusVaga === "Finalizada" || v.statusVaga === "Congelada" || v.statusVaga === "Cancelada";
+  const abertas = vagasFiltradas.filter((v) => !isEncerrada(v));
+  const emAtraso = abertas.filter((v) => slaStatus(v) === "em_atraso").length;
+  const finalizadas = vagasFiltradas.filter((v) => v.statusVaga === "Finalizada").length;
+  const congeladas = vagasFiltradas.filter((v) => v.statusVaga === "Congelada").length;
+  const canceladas = vagasFiltradas.filter((v) => v.statusVaga === "Cancelada").length;
+  const diasAbertos = abertas.map(diasEmAberto).filter((n): n is number => n != null);
+  const tempoMedioAberto = diasAbertos.length ? Math.round(diasAbertos.reduce((s, n) => s + n, 0) / diasAbertos.length) : null;
+  const diasShort = vagasFiltradas.map(diasAteShortlist).filter((n): n is number => n != null);
+  const tempoMedioShort = diasShort.length ? Math.round(diasShort.reduce((s, n) => s + n, 0) / diasShort.length) : null;
+
+
   const allPretensoes = vagasFiltradas.flatMap((v) => v.candidatos.map((c) => c.pretensao).filter((n): n is number => typeof n === "number"));
   const pretensaoMediana = allPretensoes.length
     ? formatBRLCompact([...allPretensoes].sort((a, b) => a - b)[Math.floor(allPretensoes.length / 2)])
