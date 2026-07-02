@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { Candidato } from "@/lib/vagas-data";
 import { newCandidatoId } from "@/lib/vagas-data";
-import { STATUS_OPTIONS, ETAPA_OPTIONS, INTERESSE_OPTIONS, MOTIVO_DESCARTE_OPTIONS, detectDuplicates } from "@/lib/candidato-schema";
-import { ChevronDown, ChevronRight, ExternalLink, MessageCircle } from "lucide-react";
+import { detectDuplicates } from "@/lib/candidato-schema";
+import { useLists, isDiscardStatus } from "@/lib/lists-store";
+import { useAuth } from "@/lib/auth-store";
+import { ChevronDown, ChevronRight, ExternalLink, MessageCircle, Sparkles } from "lucide-react";
 
 type Mode = "add" | "edit";
-
 export type VagaOption = { id: string; nome: string };
 
 export function CandidatoDialog({
@@ -33,6 +34,13 @@ export function CandidatoDialog({
   const [showDup, setShowDup] = useState<Candidato[] | null>(null);
   const [advOpen, setAdvOpen] = useState(false);
   const [vagaErr, setVagaErr] = useState(false);
+  const [openSug, setOpenSug] = useState<null | { tipo: "status" | "motivo" }>(null);
+
+  const { isAdmin } = useAuth();
+  const { statusOptionsFor, motivoOptionsFor } = useLists();
+  const statusOptions = useMemo(() => statusOptionsFor(f.status ? [f.status] : []), [statusOptionsFor, f.status]);
+  const motivoOptions = useMemo(() => motivoOptionsFor(f.motivo ? [f.motivo] : []), [motivoOptionsFor, f.motivo]);
+  const showMotivo = isDiscardStatus(f.status);
 
   useEffect(() => { if (open) { setF(makeDefault(initial)); setShowDup(null); setAdvOpen(false); setVagaErr(false); } }, [open, initial]);
 
@@ -71,7 +79,6 @@ export function CandidatoDialog({
           </div>
         )}
 
-
         {showDup && (
           <div className="rounded-md border-l-4 border-l-warn bg-warn/5 p-3 text-sm">
             <div className="font-medium">Possível candidato duplicado encontrado ({showDup.length}).</div>
@@ -87,8 +94,8 @@ export function CandidatoDialog({
           </div>
         )}
 
-        {/* Principais */}
-        <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Informações principais</div>
+        {/* Dados principais */}
+        <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Dados principais</div>
         <div className="grid md:grid-cols-2 gap-3">
           <div className="md:col-span-2">
             <Field label="Nome do candidato"><Input value={f.nome ?? ""} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Field>
@@ -105,7 +112,61 @@ export function CandidatoDialog({
               {linkedinUrl && <a href={linkedinUrl} target="_blank" rel="noreferrer" className="text-primary shrink-0" title="Abrir perfil"><ExternalLink className="h-4 w-4" /></a>}
             </div>
           </Field>
-          <Field label="Status"><Sel value={f.status} onChange={(v) => setF({ ...f, status: v, statusOriginal: v })} options={STATUS_OPTIONS} /></Field>
+          <Field label="Responsável RH"><Input value={f.responsavel_rh ?? ""} onChange={(e) => setF({ ...f, responsavel_rh: e.target.value })} /></Field>
+        </div>
+
+        {/* Processo */}
+        <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mt-2">Processo</div>
+        <div className="grid md:grid-cols-2 gap-3">
+          <Field label="Status">
+            <div className="flex gap-2 items-center">
+              <select
+                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                value={f.status}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setF({ ...f, status: v, statusOriginal: v, ...(isDiscardStatus(v) ? {} : { motivo: undefined }) });
+                }}
+              >
+                {statusOptions.map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+              {!isAdmin && (
+                <button type="button" onClick={() => setOpenSug({ tipo: "status" })} className="shrink-0 text-xs inline-flex items-center gap-1 rounded-md border border-input px-2 py-1 hover:bg-muted" title="Sugerir novo status">
+                  <Sparkles className="h-3 w-3" /> Sugerir
+                </button>
+              )}
+            </div>
+          </Field>
+          {showMotivo && (
+            <Field label="Motivo do Descarte">
+              <div className="flex gap-2 items-center">
+                <select
+                  className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                  value={f.motivo ?? ""}
+                  onChange={(e) => setF({ ...f, motivo: e.target.value })}
+                >
+                  <option value="">—</option>
+                  {motivoOptions.map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+                {!isAdmin && (
+                  <button type="button" onClick={() => setOpenSug({ tipo: "motivo" })} className="shrink-0 text-xs inline-flex items-center gap-1 rounded-md border border-input px-2 py-1 hover:bg-muted" title="Sugerir novo motivo">
+                    <Sparkles className="h-3 w-3" /> Sugerir
+                  </button>
+                )}
+              </div>
+            </Field>
+          )}
+          <Field label="Data da entrevista com RH">
+            <Input type="date" value={f.data_entrevista_rh ?? ""} onChange={(e) => setF({ ...f, data_entrevista_rh: e.target.value || undefined })} />
+          </Field>
+          <Field label="Data da entrevista com Gestão">
+            <Input type="date" value={f.data_entrevista_gestao ?? ""} onChange={(e) => setF({ ...f, data_entrevista_gestao: e.target.value || undefined })} />
+          </Field>
+        </div>
+
+        {/* Remuneração + Observações */}
+        <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mt-2">Remuneração & Observações</div>
+        <div className="grid md:grid-cols-2 gap-3">
           <Field label="Pretensão salarial (R$)">
             <Input type="number" value={f.pretensao ?? ""} onChange={(e) => setF({ ...f, pretensao: e.target.value ? Number(e.target.value) : undefined })} />
           </Field>
@@ -120,7 +181,7 @@ export function CandidatoDialog({
           onClick={() => setAdvOpen((v) => !v)}
           className="mt-2 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground"
         >
-          {advOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />} Campos avançados
+          {advOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />} Dados complementares
         </button>
 
         {advOpen && (
@@ -130,17 +191,10 @@ export function CandidatoDialog({
             <Field label="Cidade/UF"><Input value={f.cidade_uf ?? ""} onChange={(e) => setF({ ...f, cidade_uf: e.target.value })} /></Field>
             <Field label="E-mail"><Input value={f.email ?? ""} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
             <Field label="Fonte"><Input value={f.fonte ?? ""} onChange={(e) => setF({ ...f, fonte: e.target.value })} /></Field>
-            <Field label="Responsável RH"><Input value={f.responsavel_rh ?? ""} onChange={(e) => setF({ ...f, responsavel_rh: e.target.value })} /></Field>
-            <Field label="Etapa"><Sel value={f.etapa ?? ""} onChange={(v) => setF({ ...f, etapa: v })} options={ETAPA_OPTIONS} allowEmpty /></Field>
-            <Field label="Interesse"><Sel value={f.interesse ?? ""} onChange={(v) => setF({ ...f, interesse: v })} options={INTERESSE_OPTIONS} allowEmpty /></Field>
-            <Field label="Motivo de descarte"><Sel value={f.motivo ?? ""} onChange={(v) => setF({ ...f, motivo: v })} options={MOTIVO_DESCARTE_OPTIONS} allowEmpty /></Field>
+            <Field label="Data da abordagem"><Input type="date" value={f.data_abordagem ?? ""} onChange={(e) => setF({ ...f, data_abordagem: e.target.value })} /></Field>
             <Field label="Senioridade"><Input value={f.senioridade ?? ""} onChange={(e) => setF({ ...f, senioridade: e.target.value })} /></Field>
             <Field label="Fit técnico"><Input value={f.fit_tecnico ?? ""} onChange={(e) => setF({ ...f, fit_tecnico: e.target.value })} /></Field>
             <Field label="Fit cultural"><Input value={f.fit_cultural ?? ""} onChange={(e) => setF({ ...f, fit_cultural: e.target.value })} /></Field>
-            <Field label="Próxima ação"><Input value={f.proxima_acao ?? ""} onChange={(e) => setF({ ...f, proxima_acao: e.target.value })} /></Field>
-            <Field label="Data abordagem"><Input type="date" value={f.data_abordagem ?? ""} onChange={(e) => setF({ ...f, data_abordagem: e.target.value })} /></Field>
-            <Field label="Data último retorno"><Input type="date" value={f.data_ultimo_retorno ?? ""} onChange={(e) => setF({ ...f, data_ultimo_retorno: e.target.value })} /></Field>
-            <Field label="Data próxima ação"><Input type="date" value={f.data_proxima_acao ?? ""} onChange={(e) => setF({ ...f, data_proxima_acao: e.target.value })} /></Field>
           </div>
         )}
 
@@ -166,6 +220,8 @@ export function CandidatoDialog({
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
           <Button onClick={trySave}>{mode === "add" ? "Adicionar" : "Salvar"}</Button>
         </DialogFooter>
+
+        {openSug && <SugerirDialog tipo={openSug.tipo} onClose={() => setOpenSug(null)} />}
       </DialogContent>
     </Dialog>
   );
@@ -184,11 +240,37 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <div className="space-y-1"><Label className="text-xs">{label}</Label>{children}</div>;
 }
 
-function Sel({ value, onChange, options, allowEmpty }: { value: string; onChange: (v: string) => void; options: string[]; allowEmpty?: boolean }) {
+function SugerirDialog({ tipo, onClose }: { tipo: "status" | "motivo"; onClose: () => void }) {
+  const [nome, setNome] = useState("");
+  const [just, setJust] = useState("");
+  const { email } = useAuth();
+  async function submit() {
+    if (!nome.trim()) return;
+    // usa store direto para não circular
+    const { useVagasStore } = await import("@/lib/vagas-store");
+    const store = useVagasStore.getState();
+    const key = "config.sugestoes";
+    const existing = store.textos[key];
+    let list: Array<Record<string, unknown>> = [];
+    try { list = existing ? JSON.parse(existing) : []; } catch { list = []; }
+    list.push({ id: `s_${Date.now().toString(36)}`, tipo, nome: nome.trim(), justificativa: just.trim(), ts: new Date().toISOString(), user: email ?? "—", status: "pendente" });
+    await store.setTexto(key, JSON.stringify(list));
+    onClose();
+    alert("Sugestão enviada — o Administrador poderá aprovar em Parâmetros do Sistema.");
+  }
   return (
-    <select className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" value={value} onChange={(e) => onChange(e.target.value)}>
-      {allowEmpty && <option value="">—</option>}
-      {options.map((o) => <option key={o} value={o}>{o}</option>)}
-    </select>
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Sugerir novo {tipo === "status" ? "status" : "motivo de descarte"}</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <Field label={`Nome do ${tipo}`}><Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder={tipo === "status" ? "Ex.: Aguardando teste técnico" : "Ex.: Localização incompatível"} /></Field>
+          <Field label="Justificativa"><Textarea rows={3} value={just} onChange={(e) => setJust(e.target.value)} placeholder="Por que essa opção deveria existir?" /></Field>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button onClick={submit} disabled={!nome.trim()}>Enviar sugestão</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
