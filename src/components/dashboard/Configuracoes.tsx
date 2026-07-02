@@ -80,6 +80,7 @@ export function Configuracoes() {
         <TabsList className="flex flex-wrap h-auto">
           <TabsTrigger value="status">Classificação dos Status</TabsTrigger>
           <TabsTrigger value="motivos">Motivos de Descarte</TabsTrigger>
+          <TabsTrigger value="sugestoes">Sugestões de Recrutadores</TabsTrigger>
           <TabsTrigger value="pendencias">Pendências de Parametrização</TabsTrigger>
         </TabsList>
 
@@ -88,6 +89,9 @@ export function Configuracoes() {
         </TabsContent>
         <TabsContent value="motivos" className="space-y-4">
           <MotivosEditor />
+        </TabsContent>
+        <TabsContent value="sugestoes" className="space-y-4">
+          <SugestoesRecrutadores />
         </TabsContent>
         <TabsContent value="pendencias" className="space-y-4">
           <Pendencias />
