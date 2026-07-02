@@ -200,8 +200,31 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
               />
             </div>
           </div>
+
+          {/* Health strip — leitura executiva em 5 segundos */}
+          <div className="mt-6 grid grid-cols-2 md:grid-cols-5 gap-3 border-t border-white/10 pt-4">
+            <HealthCell label="Status" value={vaga.statusVaga ?? "Ativa"} tone={
+              vaga.statusVaga === "Finalizada" ? "success"
+              : vaga.statusVaga === "Cancelada" ? "danger"
+              : vaga.statusVaga === "Congelada" ? "warn"
+              : "info"
+            } />
+            <HealthCell label="Dias em aberto" value={dias != null ? `${dias}d` : "—"} tone={
+              sla === "em_atraso" ? "danger" : "default"
+            } />
+            <HealthCell label="SLA" value={
+              sla === "em_atraso" ? "Em atraso"
+              : sla === "no_prazo" ? "No prazo"
+              : sla === "encerrada" ? "Encerrada"
+              : "Sem prazo"
+            } tone={sla === "em_atraso" ? "danger" : sla === "no_prazo" ? "success" : "default"} />
+            <HealthCell label="Data de abertura" value={vaga.dataAbertura ?? cfg.dataAbertura ?? "—"} />
+            <HealthCell label="Previsão fechamento" value={cfg.dataPrevistaFechamento ?? "—"} />
+          </div>
         </div>
       </EditableCard>
+
+
 
       <Tabs defaultValue="resumo" className="w-full">
         <TabsList>
@@ -210,84 +233,55 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
         </TabsList>
 
         <TabsContent value="resumo" className="space-y-8 mt-4">
+          {/* BLOCO 2 — Indicadores principais */}
           <EditableCard
-            onOpenEditor={() => {
-              setKpiDraft(k);
-              setOpenKpis(true);
-            }}
+            onOpenEditor={() => { setKpiDraft(k); setOpenKpis(true); }}
             title="Editar indicadores"
           >
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              <Kpi label="Mapeados" value={k.mapeados} tone="navy" />
-              <Kpi
-                label="Em andamento"
-                value={k.andamento}
-                tone="success"
-                hint="Agendar + Entrevistas + Pendente"
-              />
-              <Kpi
-                label="Descartados"
-                value={k.descartados}
-                tone="danger"
-                hint="Sem interesse, reprovado, fora do perfil"
-              />
-              <Kpi label="Sem retorno" value={k.semRetorno} tone="warn" />
-              <Kpi
-                label="Pretensão mediana"
-                value={k.pretensaoMediana}
-                tone="info"
-                hint={pret ? `${pret.n} infos` : "Sem dados"}
-              />
-              <Kpi label="Conversão p/ entrevista" value={k.conversao} tone={riscoTone} />
+            <div className="rounded-xl border border-border bg-card p-5">
+              <div className="mb-3 flex items-baseline justify-between">
+                <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-foreground">Indicadores Principais</h3>
+                <span className="text-[10px] text-muted-foreground">Snapshot da vaga</span>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <Kpi label="Mapeados" value={k.mapeados} tone="navy" />
+                <Kpi label="Em andamento" value={k.andamento} tone="success" hint="Agendar + Entrevistas + Pendente" />
+                <Kpi label="Descartados" value={k.descartados} tone="danger" hint="Sem interesse, reprovado, fora do perfil" />
+                <Kpi label="Sem retorno" value={k.semRetorno} tone="warn" />
+                <Kpi label="Pretensão mediana" value={k.pretensaoMediana} tone="info" hint={pret ? `${pret.n} infos` : "Sem dados"} />
+                <Kpi label="Conversão p/ entrevista" value={k.conversao} tone={riscoTone} />
+              </div>
             </div>
           </EditableCard>
 
-          <Section
-            title="Cenário Atual"
-            subtitle="Editável — clique no texto ou no lápis para alterar"
-          >
-            <EditableCard onOpenEditor={() => setOpenCenario(true)} title="Editar Cenário Atual">
-              <div className="card-elev p-6 pr-12">
-                <EditableField
-                  multiline
-                  value={cfg.cenario}
-                  onChange={(v) => setCfg(vaga.id, { cenario: v })}
-                />
-              </div>
-            </EditableCard>
-          </Section>
-
-          <InformacoesVagaBlock vaga={vaga} onPatch={(patch) => setCfg(vaga.id, patch)} />
-          <ComparativoSalarialBlock vaga={vaga} />
-          <SlaBlock vaga={vaga} onPatch={(patch) => setCfg(vaga.id, patch)} canWrite={canWrite} />
-
-          <div className="grid md:grid-cols-2 gap-6">
+          {/* BLOCO 3 + 4 — Funil e Motivos lado a lado */}
+          <div className="grid lg:grid-cols-2 gap-6">
             <EditableCard
-              onOpenEditor={() => {
-                setFunilDraft(funilData);
-                setOpenFunil(true);
-              }}
+              onOpenEditor={() => { setFunilDraft(funilData); setOpenFunil(true); }}
               title="Editar funil"
             >
-              <div className="card-elev p-6 pr-12">
-                <h3 className="text-base font-semibold">Funil do processo</h3>
+              <div className="card-elev p-6 pr-12 h-full">
+                <div className="flex items-baseline justify-between mb-1">
+                  <h3 className="text-base font-semibold">Funil do processo</h3>
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Onde estão os candidatos</span>
+                </div>
                 <p className="text-xs text-muted-foreground mb-4">
-                  Distribuição real dos candidatos por etapa
+                  Distribuição real dos candidatos por etapa — identifique gargalos.
                 </p>
                 {funilData.length ? <Funnel data={funilData} /> : <Empty />}
               </div>
             </EditableCard>
             <EditableCard
-              onOpenEditor={() => {
-                setMotivosDraft(motivosData);
-                setOpenMotivos(true);
-              }}
+              onOpenEditor={() => { setMotivosDraft(motivosData); setOpenMotivos(true); }}
               title="Editar motivos"
             >
-              <div className="card-elev p-6 pr-12">
-                <h3 className="text-base font-semibold">Principais motivos</h3>
+              <div className="card-elev p-6 pr-12 h-full">
+                <div className="flex items-baseline justify-between mb-1">
+                  <h3 className="text-base font-semibold">Motivos de Descarte / Não Avanço</h3>
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Por que estamos perdendo</span>
+                </div>
                 <p className="text-xs text-muted-foreground mb-4">
-                  Motivos de descarte / não avanço
+                  Principais motivos ordenados por recorrência.
                 </p>
                 {motivosData.length ? (
                   <BarChart data={motivosData} colorVar="--color-accent" />
@@ -298,35 +292,53 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
             </EditableCard>
           </div>
 
-          <Section title="Pontos Críticos / Atenção">
-            <EditableCard
-              onOpenEditor={() => setOpenPontos(true)}
-              title="Editar Pontos Críticos / Atenção"
-            >
-              <div className="card-elev p-5 pr-12 border-l-4 border-l-warn">
-                <EditableField
-                  multiline
-                  value={cfg.pontosAtencao}
-                  onChange={(v) => setCfg(vaga.id, { pontosAtencao: v })}
-                />
-              </div>
-            </EditableCard>
+          {/* BLOCO 5 — Contexto e Observações (unificado) */}
+          <Section
+            title="Contexto e Observações"
+            subtitle="Leitura qualitativa da vaga — cenário atual e pontos que exigem atenção"
+          >
+            <div className="grid md:grid-cols-2 gap-4">
+              <EditableCard onOpenEditor={() => setOpenCenario(true)} title="Editar Cenário Atual">
+                <div className="card-elev p-5 pr-12 border-l-4 border-l-info h-full">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-info" />
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-info">Cenário Atual</span>
+                  </div>
+                  <EditableField
+                    multiline
+                    value={cfg.cenario}
+                    onChange={(v) => setCfg(vaga.id, { cenario: v })}
+                    placeholder="Descreva o cenário atual da vaga…"
+                  />
+                </div>
+              </EditableCard>
+              <EditableCard onOpenEditor={() => setOpenPontos(true)} title="Editar Pontos Críticos / Atenção">
+                <div className={`card-elev p-5 pr-12 border-l-4 h-full ${cfg.pontosAtencao?.trim() ? "border-l-warn" : "border-l-border"}`}>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className={`h-1.5 w-1.5 rounded-full ${cfg.pontosAtencao?.trim() ? "bg-warn" : "bg-muted-foreground/40"}`} />
+                    <span className={`text-[10px] font-bold uppercase tracking-wider ${cfg.pontosAtencao?.trim() ? "text-warn-foreground" : "text-muted-foreground"}`}>Pontos Críticos / Atenção</span>
+                  </div>
+                  <EditableField
+                    multiline
+                    value={cfg.pontosAtencao}
+                    onChange={(v) => setCfg(vaga.id, { pontosAtencao: v })}
+                    placeholder="Alertas, riscos, dependências…"
+                  />
+                </div>
+              </EditableCard>
+            </div>
           </Section>
 
-          {pret && (
-            <Section
-              title="Pretensão salarial dos candidatos"
-              subtitle={`${pret.n} candidatos informaram pretensão`}
-            >
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <Kpi label="Mínima" value={formatBRL(pret.min)} />
-                <Kpi label="Mediana" value={formatBRL(pret.mediana)} tone="info" />
-                <Kpi label="Média" value={formatBRL(pret.media)} tone="navy" />
-                <Kpi label="Máxima" value={formatBRL(pret.max)} />
-              </div>
-            </Section>
-          )}
+          {/* BLOCO 6 — Informações da Vaga */}
+          <InformacoesVagaBlock vaga={vaga} onPatch={(patch) => setCfg(vaga.id, patch)} />
+
+          {/* BLOCO 7 — SLA */}
+          <SlaBlock vaga={vaga} onPatch={(patch) => setCfg(vaga.id, patch)} canWrite={canWrite} />
+
+          {/* BLOCO 8 — Comparativo salarial */}
+          <ComparativoSalarialBlock vaga={vaga} />
         </TabsContent>
+
 
         <TabsContent value="base" className="mt-4">
           <BaseMapeamento vaga={vaga} />
@@ -588,6 +600,32 @@ function Meta({
     </div>
   );
 }
+
+function HealthCell({
+  label,
+  value,
+  tone = "default",
+}: {
+  label: string;
+  value: React.ReactNode;
+  tone?: "default" | "success" | "danger" | "warn" | "info";
+}) {
+  const dot =
+    tone === "success" ? "bg-emerald-400"
+    : tone === "danger" ? "bg-red-400"
+    : tone === "warn" ? "bg-amber-400"
+    : tone === "info" ? "bg-sky-400"
+    : "bg-white/40";
+  return (
+    <div className="rounded-lg bg-white/5 border border-white/10 px-3 py-2">
+      <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/60">
+        <span className={`h-1.5 w-1.5 rounded-full ${dot}`} /> {label}
+      </div>
+      <div className="mt-1 text-sm font-semibold text-white truncate">{value}</div>
+    </div>
+  );
+}
+
 
 function SelectChip({
   label,
