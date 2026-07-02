@@ -441,36 +441,53 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
           </div>
         </div>
 
-        {/* KPI strip — Indicadores das Vagas Exibidas */}
-        <div className="border-t border-border bg-muted/30 px-6 py-5 md:px-8">
-          <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-            Indicadores das Vagas Exibidas — {situacaoAtual === "ativas" ? "Ativas" : situacaoAtual === "todas" ? "Todas" : situacaoAtual === "congeladas" ? "Congeladas" : situacaoAtual === "canceladas" ? "Canceladas" : "Finalizadas"}
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-            <KpiBox label="Total de vagas" value={vagasFiltradas.length} />
-            <KpiBox label="Vagas críticas" value={criticas} tone="danger" />
-            <KpiBox label="Mapeados" value={totalCand} />
-            <KpiBox label="Em andamento" value={totalAtivos} tone="success" />
-            <KpiBox label="Descartados" value={totalDesc} tone="danger" />
-            <KpiBox label="Sem retorno" value={totalSR} tone="warn" />
-            <KpiBox label="Pretensão mediana" value={pretensaoMediana} tone="info" />
-            <KpiBox label="Conversão p/ entrev." value={conversao} tone="info" />
-          </div>
-          <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
-            <KpiBox label="Abertas" value={abertas.length} />
-            <KpiBox label="Em atraso" value={emAtraso} tone="danger" />
-            <KpiBox label="Tempo médio aberto" value={tempoMedioAberto != null ? `${tempoMedioAberto}d` : "—"} />
-            <KpiBox label="Tempo médio shortlist" value={tempoMedioShort != null ? `${tempoMedioShort}d` : "—"} />
-            <KpiBox label="Não informou motivo" value={naoInformouMotivo} tone="warn" />
+        {/* Indicadores agrupados — Vagas · Candidatos · Performance */}
+        <div className="border-t border-border bg-muted/30 px-6 py-5 md:px-8 space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+              Indicadores — Situação: {situacaoAtual === "ativas" ? "Ativas" : situacaoAtual === "todas" ? "Todas" : situacaoAtual === "congeladas" ? "Congeladas" : situacaoAtual === "canceladas" ? "Canceladas" : "Finalizadas"}
+            </div>
+            <div className="text-[10px] text-muted-foreground">
+              Métricas separadas por natureza para leitura sem ambiguidade.
+            </div>
           </div>
 
+          <KpiGroup tone="vagas" icon={Briefcase} subtitle="Números referentes às posições em si (não a candidatos).">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              <KpiBox label="Total de vagas" value={vagasFiltradas.length} context="vagas no filtro atual" />
+              <KpiBox label="Abertas" value={abertas.length} context="vagas em andamento" />
+              <KpiBox label="Em atraso" value={emAtraso} tone="danger" context="vagas fora do SLA" />
+              <KpiBox label="Vagas críticas" value={criticas} tone="danger" context="vagas com criticidade Crítica" />
+              <KpiBox label="Tempo médio aberto" value={tempoMedioAberto != null ? `${tempoMedioAberto}d` : "—"} context="dias médios por vaga aberta" />
+            </div>
+          </KpiGroup>
+
+          <KpiGroup tone="candidatos" icon={Users} subtitle="Números referentes às pessoas mapeadas nas vagas exibidas.">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <KpiBox label="Mapeados" value={totalCand} context="candidatos mapeados" />
+              <KpiBox label="Em andamento" value={totalAtivos} tone="success" context="candidatos em processo" />
+              <KpiBox label="Descartados" value={totalDesc} tone="danger" context="candidatos descartados" />
+              <KpiBox label="Sem retorno" value={totalSR} tone="warn" context="candidatos aguardando retorno" />
+              <KpiBox label="Não informou motivo" value={naoInformouMotivo} tone="warn" context="descartes sem motivo" />
+              <KpiBox label="Tempo médio de shortlist" value={tempoMedioShort != null ? `${tempoMedioShort}d` : "—"} context="dias até entrar na shortlist" />
+            </div>
+          </KpiGroup>
+
+          <KpiGroup tone="performance" icon={TrendingUp} subtitle="Indicadores financeiros e de conversão do processo.">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <KpiBox label="Pretensão salarial mediana" value={pretensaoMediana} tone="info" context="mediana das pretensões informadas" />
+              <KpiBox label="Conversão para entrevista" value={conversao} tone="info" context="candidatos em andamento ÷ mapeados" />
+            </div>
+          </KpiGroup>
+
           {naoInformouMotivo > 0 && (
-            <div className="mt-3 text-[11px] text-muted-foreground italic">
+            <div className="text-[11px] text-muted-foreground italic">
               <span className="not-italic font-semibold text-foreground">{naoInformouMotivo}</span> candidato(s) marcaram Sem interesse / Declinou <em>sem informar motivo</em>.
             </div>
           )}
         </div>
       </header>
+
 
       {/* Filtros operacionais */}
       <section className="rounded-xl border border-border bg-card p-4">
