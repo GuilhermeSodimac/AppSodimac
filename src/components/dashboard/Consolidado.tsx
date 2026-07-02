@@ -1,17 +1,18 @@
 import { useMemo, useState } from "react";
-import { Upload, Download, Pencil, Search, Plus, Trash2, X, ExternalLink } from "lucide-react";
+import { Upload, Download, Pencil, Search, Plus, Trash2, X, ExternalLink, XCircle } from "lucide-react";
 import {
   contarPorStatus, ativos, descartados, semRetorno, estatPretensao,
   contarNaoInformouMotivo, STATUS_COR, formatBRLCompact,
+  slaStatus, diasEmAberto, diasAteShortlist,
 } from "@/lib/vagas-data";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useAuth } from "@/lib/auth-store";
 import { useFilters, RH_TODOS, listaResponsaveisDeProfiles, nomeResponsavel, normalizaResponsavel } from "@/lib/filter-store";
 import { useProfiles } from "@/lib/profiles-store";
 import { downloadTemplate } from "@/lib/xlsx-utils";
-import { EditableText } from "./primitives";
 import { Button } from "@/components/ui/button";
 import { NovaVagaDialog } from "./NovaVagaDialog";
+import { EncerrarVagaDialog, SlaBadge } from "./EncerrarVagaDialog";
 
 type Props = {
   vagas: Vaga[];
@@ -90,7 +91,7 @@ function CritBadge({ v }: { v: string }) {
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${map[v] ?? "bg-muted text-muted-foreground"}`}>{v}</span>;
 }
 
-function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void; canDelete?: boolean }) {
+function VagaCard({ vaga, onOpen, canDelete, canClose }: { vaga: Vaga; onOpen?: () => void; canDelete?: boolean; canClose?: boolean }) {
   const profiles = useProfiles((s) => s.profiles);
   const removeVaga = useVagasStore((s) => s.removeVaga);
   const respNome = nomeResponsavel(vaga, profiles);
@@ -100,6 +101,9 @@ function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void
   const pretensao = estatPretensao(vaga.candidatos);
   const statusList = contarPorStatus(vaga.candidatos);
   const sr = semRetorno(vaga.candidatos);
+  const sla = slaStatus(vaga);
+  const dias = diasEmAberto(vaga);
+  const [openEnc, setOpenEnc] = useState(false);
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 space-y-4">
@@ -114,6 +118,11 @@ function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <CritBadge v={vaga.cfg.criticidade} />
             <CritBadge v={vaga.cfg.risco} />
+            <SlaBadge status={sla} />
+            {dias != null && sla !== "encerrada" && <span className="text-[10px] text-muted-foreground">{dias}d aberta</span>}
+            {vaga.statusVaga && (vaga.statusVaga === "Finalizada" || vaga.statusVaga === "Congelada" || vaga.statusVaga === "Cancelada") && (
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium">{vaga.statusVaga}</span>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -122,9 +131,9 @@ function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void
               <ExternalLink className="h-3 w-3 mr-1" /> Abrir
             </Button>
           )}
-          {onOpen && (
-            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={onOpen} title="Editar">
-              <Pencil className="h-3.5 w-3.5" />
+          {canClose && !vaga.dataFechamento && (
+            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Fechar vaga" onClick={() => setOpenEnc(true)}>
+              <XCircle className="h-3.5 w-3.5" />
             </Button>
           )}
           {canDelete && (
@@ -139,6 +148,8 @@ function VagaCard({ vaga, onOpen, canDelete }: { vaga: Vaga; onOpen?: () => void
           )}
         </div>
       </div>
+      <EncerrarVagaDialog open={openEnc} onOpenChange={setOpenEnc} vagaId={vaga.id} vagaNome={vaga.nome} />
+
 
       <div className="grid grid-cols-4 gap-2">
         <MiniKpi label="Mapeado" value={total} />
@@ -240,6 +251,19 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
   const totalSR = vagasFiltradas.reduce((s, v) => s + semRetorno(v.candidatos), 0);
   const criticas = vagasFiltradas.filter((v) => v.cfg.criticidade === "Crítica").length;
   const naoInformouMotivo = vagasFiltradas.reduce((s, v) => s + contarNaoInformouMotivo(v.candidatos), 0);
+
+  // SLA & status operacional
+  const isEncerrada = (v: Vaga) => v.statusVaga === "Finalizada" || v.statusVaga === "Congelada" || v.statusVaga === "Cancelada";
+  const abertas = vagasFiltradas.filter((v) => !isEncerrada(v));
+  const emAtraso = abertas.filter((v) => slaStatus(v) === "em_atraso").length;
+  const finalizadas = vagasFiltradas.filter((v) => v.statusVaga === "Finalizada").length;
+  const congeladas = vagasFiltradas.filter((v) => v.statusVaga === "Congelada").length;
+  const canceladas = vagasFiltradas.filter((v) => v.statusVaga === "Cancelada").length;
+  const diasAbertos = abertas.map(diasEmAberto).filter((n): n is number => n != null);
+  const tempoMedioAberto = diasAbertos.length ? Math.round(diasAbertos.reduce((s, n) => s + n, 0) / diasAbertos.length) : null;
+  const diasShort = vagasFiltradas.map(diasAteShortlist).filter((n): n is number => n != null);
+  const tempoMedioShort = diasShort.length ? Math.round(diasShort.reduce((s, n) => s + n, 0) / diasShort.length) : null;
+
 
   const allPretensoes = vagasFiltradas.flatMap((v) => v.candidatos.map((c) => c.pretensao).filter((n): n is number => typeof n === "number"));
   const pretensaoMediana = allPretensoes.length
@@ -346,6 +370,17 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
             <KpiBox label="Pretensão mediana" value={pretensaoMediana} tone="info" />
             <KpiBox label="Conversão p/ entrev." value={conversao} tone="info" />
           </div>
+          <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+            <KpiBox label="Abertas" value={abertas.length} />
+            <KpiBox label="Em atraso" value={emAtraso} tone="danger" />
+            <KpiBox label="Finalizadas" value={finalizadas} tone="success" />
+            <KpiBox label="Congeladas" value={congeladas} tone="warn" />
+            <KpiBox label="Canceladas" value={canceladas} tone="danger" />
+            <KpiBox label="Tempo médio aberto" value={tempoMedioAberto != null ? `${tempoMedioAberto}d` : "—"} />
+            <KpiBox label="Tempo médio shortlist" value={tempoMedioShort != null ? `${tempoMedioShort}d` : "—"} />
+            <KpiBox label="Não informou motivo" value={naoInformouMotivo} tone="warn" />
+          </div>
+
           {naoInformouMotivo > 0 && (
             <div className="mt-3 text-[11px] text-muted-foreground italic">
               <span className="not-italic font-semibold text-foreground">{naoInformouMotivo}</span> candidato(s) marcaram Sem interesse / Declinou <em>sem informar motivo</em>.
@@ -446,6 +481,7 @@ export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
                   vaga={v}
                   onOpen={onOpenVaga ? () => onOpenVaga(v.id) : undefined}
                   canDelete={isWriter && modo}
+                  canClose={isWriter}
                 />
               ))}
             </div>

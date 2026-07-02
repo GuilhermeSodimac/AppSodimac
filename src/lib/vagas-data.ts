@@ -553,3 +553,42 @@ export function formatBRLCompact(v: number) {
   }
   return formatBRL(v);
 }
+
+// ============= SLA helpers =============
+export type SlaStatus = "em_atraso" | "no_prazo" | "sem_prazo" | "encerrada";
+
+type VagaLike = {
+  dataAbertura?: string | null;
+  dataPrevistaShortlist?: string | null;
+  dataEnvioShortlist?: string | null;
+  dataFechamento?: string | null;
+  statusVaga?: string | null;
+};
+
+const FORA_FLUXO = new Set(["Finalizada", "Congelada", "Cancelada"]);
+
+export function slaStatus(v: VagaLike): SlaStatus {
+  if (v.dataFechamento || (v.statusVaga && FORA_FLUXO.has(v.statusVaga))) return "encerrada";
+  if (!v.dataPrevistaShortlist) return "sem_prazo";
+  if (v.dataEnvioShortlist) return "no_prazo";
+  const prev = new Date(v.dataPrevistaShortlist + "T23:59:59");
+  return Date.now() > prev.getTime() ? "em_atraso" : "no_prazo";
+}
+
+export function diasEmAberto(v: VagaLike): number | null {
+  if (!v.dataAbertura) return null;
+  const fim = v.dataFechamento ? new Date(v.dataFechamento) : new Date();
+  const ini = new Date(v.dataAbertura);
+  const ms = fim.getTime() - ini.getTime();
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  return Math.floor(ms / (1000 * 60 * 60 * 24));
+}
+
+export function diasAteShortlist(v: VagaLike): number | null {
+  if (!v.dataAbertura || !v.dataEnvioShortlist) return null;
+  const ini = new Date(v.dataAbertura);
+  const env = new Date(v.dataEnvioShortlist);
+  const ms = env.getTime() - ini.getTime();
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  return Math.floor(ms / (1000 * 60 * 60 * 24));
+}

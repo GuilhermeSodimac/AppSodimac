@@ -3,7 +3,8 @@ import { Search, ExternalLink, Trash2 } from "lucide-react";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useAuth } from "@/lib/auth-store";
 import { useFilters, normalizaResponsavel } from "@/lib/filter-store";
-import { ativos, descartados, semRetorno, estatPretensao, formatBRL } from "@/lib/vagas-data";
+import { ativos, descartados, semRetorno, estatPretensao, formatBRL, slaStatus, diasEmAberto } from "@/lib/vagas-data";
+import { SlaBadge } from "./EncerrarVagaDialog";
 import { Button } from "@/components/ui/button";
 import { NovaVagaDialog } from "./NovaVagaDialog";
 
@@ -74,6 +75,7 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
               <th className="px-4 py-3 text-right">Desc.</th>
               <th className="px-4 py-3 text-right">Sem ret.</th>
               <th className="px-4 py-3 text-right">Pretensão med.</th>
+              <th className="px-4 py-3 text-left">SLA</th>
               <th className="px-4 py-3 text-left">Próximo passo</th>
               <th className="px-4 py-3"></th>
             </tr>
@@ -95,6 +97,12 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
                   <td className="px-4 py-3 text-right tabular-nums">{descartados(v.candidatos)}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{sr}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{pret ? formatBRL(pret.mediana) : "—"}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5">
+                      <SlaBadge status={slaStatus(v)} />
+                      {(() => { const d = diasEmAberto(v); return d != null ? <span className="text-[11px] text-muted-foreground">{d}d</span> : null; })()}
+                    </div>
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground text-xs max-w-[280px] truncate">{v.cfg.proximoPasso}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1 justify-end">
@@ -111,7 +119,7 @@ export function VagasTable({ vagas, onOpen }: { vagas: Vaga[]; onOpen: (id: stri
               );
             })}
             {!filtered.length && (
-              <tr><td colSpan={13} className="px-4 py-10 text-center text-muted-foreground">
+              <tr><td colSpan={14} className="px-4 py-10 text-center text-muted-foreground">
                 Nenhuma vaga encontrada com os filtros atuais.
               </td></tr>
             )}

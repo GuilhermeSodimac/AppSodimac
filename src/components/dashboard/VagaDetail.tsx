@@ -12,14 +12,22 @@ import { EditableCard, CardEditDialog, FieldRow, RowsEditor } from "./EditableCa
 import { BaseMapeamento } from "./BaseMapeamento";
 import { ResponsavelSelect } from "./ResponsavelSelect";
 
+import { EncerrarVagaDialog, SlaBadge } from "./EncerrarVagaDialog";
+import { slaStatus, diasEmAberto } from "@/lib/vagas-data";
+import { XCircle } from "lucide-react";
+
 export function VagaDetail({ vaga }: { vaga: Vaga }) {
-  const { isRecruiter, isAdmin } = useAuth();
-  const lockResponsavel = isRecruiter && !isAdmin;
+  const { isRecruiter, isAdmin, userId, isWriter } = useAuth();
+  const ownsVaga = !isRecruiter || vaga.responsavelUserId === userId;
+  const lockResponsavel = isRecruiter && !isAdmin && !ownsVaga;
+  const canWrite = isWriter && (isAdmin || ownsVaga);
   const setCfg = useVagasStore((s) => s.setCfg);
   const setMeta = useVagasStore((s) => s.setVagaMeta);
   const setResponsavel = useVagasStore((s) => s.setResponsavel);
   const setOverrides = useVagasStore((s) => s.setOverrides);
   const removeVaga = useVagasStore((s) => s.removeVaga);
+  const setVagaDates = useVagasStore((s) => s.setVagaDates);
+
 
   const total = vaga.candidatos.length;
   const stByStatus = contarPorStatus(vaga.candidatos);
@@ -60,6 +68,11 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
   const [openMotivos, setOpenMotivos] = useState(false);
   const [openCenario, setOpenCenario] = useState(false);
   const [openPontos, setOpenPontos] = useState(false);
+  const [openEncerrar, setOpenEncerrar] = useState(false);
+
+  const sla = slaStatus(vaga);
+  const dias = diasEmAberto(vaga);
+  const encerrada = !!vaga.dataFechamento || (vaga.statusVaga === "Finalizada" || vaga.statusVaga === "Congelada" || vaga.statusVaga === "Cancelada");
 
   // local draft for funil/motivos so user can cancel
   const [funilDraft, setFunilDraft] = useState<ChartRow[]>(funilData);
@@ -178,11 +191,48 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
       </Tabs>
 
 
+      {/* Controle operacional */}
+      <div className="card-elev p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-3 justify-between">
+          <div className="flex items-center gap-3">
+            <h3 className="text-sm font-semibold">Controle operacional</h3>
+            <SlaBadge status={sla} />
+            {dias != null && <span className="text-xs text-muted-foreground">{dias} dia(s) em aberto</span>}
+            {encerrada && vaga.statusVaga && (
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium">
+                {vaga.statusVaga}{vaga.dataFechamento ? ` · ${vaga.dataFechamento}` : ""}
+              </span>
+            )}
+          </div>
+          {canWrite && !encerrada && (
+            <Button variant="outline" size="sm" onClick={() => setOpenEncerrar(true)}>
+              <XCircle className="h-3.5 w-3.5 mr-1" /> Fechar vaga
+            </Button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <DateField label="Data de abertura" value={vaga.dataAbertura ?? ""} disabled={!canWrite}
+            onChange={(v) => setVagaDates(vaga.id, { dataAbertura: v || null })} />
+          <DateField label="Data prevista shortlist" value={vaga.dataPrevistaShortlist ?? ""} disabled={!canWrite}
+            onChange={(v) => setVagaDates(vaga.id, { dataPrevistaShortlist: v || null })} />
+          <DateField label="Data envio shortlist" value={vaga.dataEnvioShortlist ?? ""} disabled={!canWrite}
+            onChange={(v) => setVagaDates(vaga.id, { dataEnvioShortlist: v || null })} />
+        </div>
+        {vaga.motivoFechamento && (
+          <div className="text-xs text-muted-foreground">
+            <strong>Motivo do encerramento:</strong> {vaga.motivoFechamento}
+          </div>
+        )}
+      </div>
+
       <div className="pt-4 border-t border-border flex justify-end">
         <Button variant="ghost" size="sm" className="text-danger" onClick={() => { if (confirm(`Remover a vaga "${vaga.nome}"?`)) removeVaga(vaga.id); }}>
           Remover esta vaga
         </Button>
       </div>
+
+      <EncerrarVagaDialog open={openEncerrar} onOpenChange={setOpenEncerrar} vagaId={vaga.id} vagaNome={vaga.nome} />
+
 
       {/* DIALOGS */}
       <CardEditDialog open={openHeader} onOpenChange={setOpenHeader} title="Editar reporte individual"
@@ -240,6 +290,21 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
           className="w-full min-h-[180px] rounded-md border p-3 text-sm"
         />
       </CardEditDialog>
+    </div>
+  );
+}
+
+function DateField({ label, value, onChange, disabled }: { label: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  return (
+    <div>
+      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <input
+        type="date"
+        disabled={disabled}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
+      />
     </div>
   );
 }
