@@ -3,8 +3,7 @@ import { Search, ExternalLink, Trash2 } from "lucide-react";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useAuth } from "@/lib/auth-store";
 import { useFilters, normalizaResponsavel } from "@/lib/filter-store";
-import { ativos, descartados, semRetorno, estatPretensao, formatBRL, slaStatus, diasEmAberto } from "@/lib/vagas-data";
-import { SlaBadge } from "./EncerrarVagaDialog";
+import { ativos, descartados, semRetorno, estatPretensao, formatBRLCompact, slaCloseStatus, diasAbertoDe } from "@/lib/vagas-data";
 import { Button } from "@/components/ui/button";
 import { NovaVagaDialog } from "./NovaVagaDialog";
 
