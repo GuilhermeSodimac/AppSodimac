@@ -434,17 +434,27 @@ export async function initSync() {
   if (syncStarted) return;
   syncStarted = true;
 
-  const [vagasRes, textosRes] = await Promise.all([
+  const [vagasRes, textosRes, accessRes] = await Promise.all([
     db.from("vagas").select("*"),
     db.from("textos").select("*"),
+    db.from("vaga_access").select("*"),
   ]);
   const vagasRows = ((vagasRes as unknown as { data: Row[] | null }).data ?? []).sort(
     (a, b) => (a.ordem ?? 0) - (b.ordem ?? 0),
   );
   const textosRows = ((textosRes as unknown as { data: { key: string; value: string }[] | null }).data ?? []);
+  const accessRows = ((accessRes as unknown as { data: { vaga_id: string; user_id: string; papel: string }[] | null }).data ?? []);
+
+  const secundariosPorVaga = new Map<string, string[]>();
+  for (const a of accessRows) {
+    if (a.papel !== "secundario") continue;
+    const arr = secundariosPorVaga.get(a.vaga_id) ?? [];
+    if (!arr.includes(a.user_id)) arr.push(a.user_id);
+    secundariosPorVaga.set(a.vaga_id, arr);
+  }
 
   useVagasStore.setState({
-    vagas: vagasRows.map(rowToVaga),
+    vagas: vagasRows.map(rowToVaga).map((v) => ({ ...v, responsaveisSecundarios: secundariosPorVaga.get(v.id) ?? [] })),
     textos: Object.fromEntries(textosRows.map((r) => [r.key, r.value])),
     loaded: true,
   });
@@ -462,19 +472,37 @@ export async function initSync() {
           const idx = s.vagas.findIndex((v) => v.id === row.id);
           const incoming = rowToVaga(row);
           const existing = idx >= 0 ? s.vagas[idx] : null;
-          // Preserve local candidatos if the realtime payload arrived with an empty/missing
-          // candidatos array but we already have data locally. Supabase's realtime jsonb
-          // payload can be truncated or lag, and the update({cfg}) call only touches cfg —
-          // we should never zero out candidates because of a metadata edit.
           if (existing && existing.candidatos.length > incoming.candidatos.length) {
             incoming.candidatos = existing.candidatos;
           }
+          // preserve local secundarios list — mantido via canal vaga_access
+          incoming.responsaveisSecundarios = existing?.responsaveisSecundarios ?? [];
           const copy = [...s.vagas];
           if (idx >= 0) copy[idx] = incoming;
           else copy.push(incoming);
           copy.sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
           return { vagas: copy };
         });
+      }
+    })
+    .on("postgres_changes" as never, { event: "*", schema: "public", table: "vaga_access" } as never, (payload) => {
+      const applyDelta = (vagaId: string, userId: string, papel: string, remove: boolean) => {
+        if (papel !== "secundario") return;
+        useVagasStore.setState((s) => ({
+          vagas: s.vagas.map((v) => {
+            if (v.id !== vagaId) return v;
+            const cur = v.responsaveisSecundarios ?? [];
+            const next = remove ? cur.filter((u) => u !== userId) : (cur.includes(userId) ? cur : [...cur, userId]);
+            return { ...v, responsaveisSecundarios: next };
+          }),
+        }));
+      };
+      if (payload.eventType === "DELETE") {
+        const old = payload.old as { vaga_id: string; user_id: string; papel: string };
+        applyDelta(old.vaga_id, old.user_id, old.papel, true);
+      } else {
+        const row = payload.new as { vaga_id: string; user_id: string; papel: string };
+        applyDelta(row.vaga_id, row.user_id, row.papel, false);
       }
     })
     .on("postgres_changes" as never, { event: "*", schema: "public", table: "textos" } as never, (payload) => {
@@ -492,6 +520,7 @@ export async function initSync() {
     })
     .subscribe();
 }
+
 
 export function teardownSync() {
   if (syncChannel) db.removeChannel(syncChannel);
