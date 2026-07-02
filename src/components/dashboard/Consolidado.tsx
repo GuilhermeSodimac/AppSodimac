@@ -209,8 +209,12 @@ function VagaCard({ vaga, onOpen, canDelete, canClose }: { vaga: Vaga; onOpen?: 
   );
 }
 
-export function Consolidado({ vagas, onOpenVaga, onGoToImportacao }: Props) {
+export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportacao }: Props) {
   const todasVagas = useVagasStore((s) => s.vagas);
+  const escopoAcessivel = vagasAcessiveis ?? todasVagas;
+  const situacaoAtual = useFilters((s) => s.situacaoVaga);
+  const setSituacaoVaga = useFilters((s) => s.setSituacaoVaga);
+  const resumoSituacao = useMemo(() => contaSituacoes(escopoAcessivel), [escopoAcessivel]);
   const { isWriter, isRecruiter, isAdmin } = useAuth();
   const responsavel = useFilters((s) => s.responsavelRH);
   const setResponsavel = useFilters((s) => s.setResponsavelRH);
