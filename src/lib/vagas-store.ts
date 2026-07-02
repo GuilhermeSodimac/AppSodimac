@@ -15,8 +15,25 @@ export type Cfg = {
   modelo: string;
   localidade: string;
   prazo: string;
+  /** @deprecated — não usar em UI nova (mantido só para compat) */
   proximoPasso: string;
   pontosAtencao: string;
+  // ==== Novos campos "Informações da Vaga" (todos opcionais, JSONB) ====
+  salario?: number;
+  salarioMin?: number;
+  salarioMax?: number;
+  beneficios?: string;
+  gestor?: string;
+  area?: string;
+  diretoria?: string;
+  tipoContrato?: string;
+  nivel?: string;
+  motivoAbertura?: string;
+  tipoAbertura?: "Substituição" | "Aumento de quadro" | "";
+  confidencial?: boolean;
+  obsVaga?: string;
+  dataAbertura?: string | null;
+  dataPrevistaFechamento?: string | null;
 };
 
 export type KpiOverrides = Partial<Record<
@@ -31,15 +48,27 @@ export type Overrides = {
 };
 
 export type StatusVaga =
-  | "Em prospecção" | "Mapeamento" | "Entrevista RH" | "Entrevista Gestor"
+  | "Em prospecção" | "Mapeamento" | "Entrevista RH" | "Shortlist Encaminhada"
+  | "Entrevista Gestor" | "Em Proposta"
+  // legado / fora do fluxo principal
   | "Shortlist enviada" | "Processo final" | "Contratado"
   | "Finalizada" | "Congelada" | "Cancelada";
 
 export const STATUS_VAGA_FLUXO: StatusVaga[] = [
-  "Em prospecção", "Mapeamento", "Entrevista RH", "Entrevista Gestor",
-  "Shortlist enviada", "Processo final", "Contratado",
+  "Em prospecção", "Mapeamento", "Entrevista RH",
+  "Shortlist Encaminhada", "Entrevista Gestor", "Em Proposta",
 ];
 export const STATUS_VAGA_FORA_FLUXO: StatusVaga[] = ["Finalizada", "Congelada", "Cancelada"];
+
+/** Migra nomenclatura antiga para a nova (Shortlist Encaminhada / Em Proposta). */
+export function normalizarStatusVaga(s: string | null | undefined): StatusVaga | null {
+  if (!s) return null;
+  const t = s.trim();
+  if (t === "Shortlist enviada") return "Shortlist Encaminhada";
+  if (t === "Em oferta" || t === "Em Oferta") return "Em Proposta";
+  if (t === "Processo final" || t === "Contratado") return "Entrevista Gestor";
+  return t as StatusVaga;
+}
 
 export type Vaga = {
   id: string;
