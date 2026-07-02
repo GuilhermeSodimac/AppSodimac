@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Upload, Download, Pencil, Search, Plus, Trash2, X, ExternalLink, XCircle, Briefcase, Users, TrendingUp } from "lucide-react";
+import { Upload, Download, Pencil, Search, Plus, Trash2, X, ExternalLink, XCircle, Briefcase, Users, TrendingUp, LayoutGrid, Rows3, Table as TableIcon, AlertTriangle } from "lucide-react";
 import {
   contarPorStatus, ativos, descartados, semRetorno, estatPretensao,
   contarNaoInformouMotivo, STATUS_COR, formatBRLCompact,
@@ -323,21 +323,27 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
     : "—";
   const conversao = totalCand ? `${((totalAtivos / totalCand) * 100).toFixed(1)}%` : "—";
 
-  const cargaPorRecrutador = useMemo(() => {
-    const byUser = new Map<string, { nome: string; vagas: number; mapeados: number; andamento: number }>();
+  const overviewPorRecrutador = useMemo(() => {
+    const byUser = new Map<string, { nome: string; vagas: number; mapeados: number; andamento: number; criticas: number; descartados: number }>();
     for (const v of vagasFiltradas) {
       const nome = nomeResponsavel(v, profiles);
       const key = v.responsavelUserId ?? nome;
-      const acc = byUser.get(key) ?? { nome, vagas: 0, mapeados: 0, andamento: 0 };
+      const acc = byUser.get(key) ?? { nome, vagas: 0, mapeados: 0, andamento: 0, criticas: 0, descartados: 0 };
       acc.vagas += 1;
       acc.mapeados += v.candidatos.length;
       acc.andamento += ativos(v.candidatos);
+      acc.descartados += descartados(v.candidatos);
+      if (v.cfg.criticidade === "Crítica") acc.criticas += 1;
       byUser.set(key, acc);
     }
-    return Array.from(byUser.values()).sort((a, b) => b.mapeados - a.mapeados);
+    return Array.from(byUser.values()).sort((a, b) => b.vagas - a.vagas || b.mapeados - a.mapeados);
   }, [vagasFiltradas, profiles]);
 
-  const maxCarga = Math.max(1, ...cargaPorRecrutador.map((c) => c.mapeados));
+  const maxVagas = Math.max(1, ...overviewPorRecrutador.map((c) => c.vagas));
+  const maxMapeados = Math.max(1, ...overviewPorRecrutador.map((c) => c.mapeados));
+
+  const [viewMode, setViewMode] = useState<"cards" | "compacta" | "tabela">("cards");
+
 
   const canCreate = isWriter;
 
@@ -489,8 +495,8 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
       </header>
 
 
-      {/* Filtros operacionais */}
-      <section className="rounded-xl border border-border bg-card p-4">
+      {/* Filtros operacionais + resumo dinâmico */}
+      <section className="rounded-xl border border-border bg-card p-4 space-y-3">
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[220px]">
             <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Buscar vaga</label>
@@ -512,9 +518,52 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
               <X className="h-3.5 w-3.5 mr-1" /> Limpar filtros
             </Button>
           )}
-          <div className="ml-auto text-xs text-muted-foreground tabular-nums">
-            {vagasFiltradas.length} de {todasVagas.length} vagas
+          <div className="ml-auto inline-flex rounded-md border border-border bg-muted/40 p-0.5">
+            {([
+              { id: "cards" as const, label: "Cards", icon: LayoutGrid },
+              { id: "compacta" as const, label: "Compacta", icon: Rows3 },
+              { id: "tabela" as const, label: "Tabela", icon: TableIcon },
+            ]).map((m) => {
+              const active = viewMode === m.id;
+              const Icon = m.icon;
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => setViewMode(m.id)}
+                  className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition ${active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                  title={`Visualização ${m.label}`}
+                >
+                  <Icon className="h-3.5 w-3.5" /> {m.label}
+                </button>
+              );
+            })}
           </div>
+        </div>
+
+        {/* Filtros ativos + resumo dinâmico */}
+        {(anyFilter || situacaoAtual !== "ativas" || responsavel !== RH_TODOS) && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-border">
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground mr-1">Filtros ativos:</span>
+            {situacaoAtual !== "ativas" && (
+              <FilterChip label={`Situação: ${situacaoAtual}`} onClear={() => setSituacaoVaga("ativas")} />
+            )}
+            {responsavel !== RH_TODOS && (
+              <FilterChip label={`Recrutador: ${responsavel.split(" ")[0]}`} onClear={() => setResponsavel(RH_TODOS)} />
+            )}
+            {busca && <FilterChip label={`Busca: "${busca}"`} onClear={() => setBusca("")} />}
+            {fCrit !== "todos" && <FilterChip label={`Crit: ${fCrit}`} onClear={() => setFCrit("todos")} />}
+            {fRisco !== "todos" && <FilterChip label={`Risco: ${fRisco}`} onClear={() => setFRisco("todos")} />}
+            {fArea !== "todos" && <FilterChip label={`Área: ${fArea}`} onClear={() => setFArea("todos")} />}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
+          <span><b className="text-foreground">{vagasFiltradas.length}</b> vagas exibidas</span>
+          {criticas > 0 && <span>· <b className="text-danger">{criticas}</b> críticas</span>}
+          {emAtraso > 0 && <span>· <b className="text-danger">{emAtraso}</b> em atraso</span>}
+          <span>· <b className="text-foreground">{totalCand}</b> candidatos mapeados</span>
+          <span>· <b className="text-success">{totalAtivos}</b> em andamento</span>
+          <span className="ml-auto">Total no escopo: {todasVagas.length} vagas</span>
         </div>
       </section>
 
@@ -539,31 +588,68 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
         </div>
       ) : (
         <>
-          {/* Carga por recrutador — só admin/editor */}
-          {!isRecruiter && cargaPorRecrutador.length > 1 && (
+          {/* Overview por recrutador — só admin/editor */}
+          {!isRecruiter && overviewPorRecrutador.length > 1 && (
             <section className="rounded-xl border border-border bg-card px-6 py-5">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-semibold">Carga por recrutador</h2>
-                <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Total mapeado · em andamento</div>
+              <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+                <div>
+                  <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-foreground">Overview por recrutador</h2>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">Visão comparativa de carteira, produtividade e criticidade.</p>
+                </div>
+                <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{overviewPorRecrutador.length} recrutadores no filtro</div>
               </div>
-              <div className="space-y-3.5">
-                {cargaPorRecrutador.map((c) => {
-                  const pct = (c.mapeados / maxCarga) * 100;
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {overviewPorRecrutador.map((c) => {
+                  const conv = c.mapeados ? (c.andamento / c.mapeados) * 100 : 0;
+                  const pctVagas = (c.vagas / maxVagas) * 100;
+                  const pctMap = (c.mapeados / maxMapeados) * 100;
+                  const andPct = c.mapeados ? (c.andamento / c.mapeados) * 100 : 0;
+                  const descPct = c.mapeados ? (c.descartados / c.mapeados) * 100 : 0;
                   return (
-                    <div key={c.nome} className="space-y-1">
-                      <div className="flex items-baseline justify-between text-sm">
-                        <div className="flex items-baseline gap-2">
-                          <span className="font-medium">{c.nome}</span>
-                          <span className="text-xs text-muted-foreground">{c.vagas} vagas</span>
+                    <div key={c.nome} className="rounded-lg border border-border bg-muted/20 p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm truncate">{c.nome}</div>
+                          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Carteira ativa</div>
                         </div>
-                        <div className="text-sm">
-                          <span className="text-foreground">{c.mapeados}</span> <span className="text-muted-foreground">mapeados</span>
-                          <span className="text-muted-foreground"> · </span>
-                          <span className="text-success">{c.andamento} em andamento</span>
+                        {c.criticas > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-danger/10 text-danger px-2 py-0.5 text-[10px] font-semibold">
+                            <AlertTriangle className="h-3 w-3" /> {c.criticas} crítica{c.criticas > 1 ? "s" : ""}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1.5">
+                        <MiniKpi label="Vagas" value={c.vagas} />
+                        <MiniKpi label="Map." value={c.mapeados} />
+                        <MiniKpi label="Andam." value={c.andamento} />
+                        <MiniKpi label="Conv." value={c.mapeados ? `${conv.toFixed(0)}%` : "—"} />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                          <span>Ocupação (vagas)</span>
+                          <span className="tabular-nums">{c.vagas} / {maxVagas}</span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                          <div className="h-full bg-primary rounded-full" style={{ width: `${pctVagas}%` }} />
                         </div>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                        <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                          <span>Funil de candidatos</span>
+                          <span className="tabular-nums">{c.mapeados} mapeados</span>
+                        </div>
+                        <div className="flex h-2 w-full rounded-full overflow-hidden bg-muted" title={`Andamento ${c.andamento} · Descartados ${c.descartados}`}>
+                          {c.mapeados > 0 && <div style={{ width: `${andPct}%`, background: TONE_HEX.success }} />}
+                          {c.mapeados > 0 && <div style={{ width: `${descPct}%`, background: TONE_HEX.danger }} />}
+                        </div>
+                        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+                          <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-success" /> {c.andamento} andam.</span>
+                          <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-danger" /> {c.descartados} desc.</span>
+                          <span className="ml-auto tabular-nums">Vol. relativo {pctMap.toFixed(0)}%</span>
+                        </div>
                       </div>
                     </div>
                   );
@@ -572,25 +658,122 @@ export function Consolidado({ vagas, vagasAcessiveis, onOpenVaga, onGoToImportac
             </section>
           )}
 
-          {/* Vagas grid */}
+          {/* Vagas — visualização escolhida */}
           <section>
-            <div className="grid md:grid-cols-2 gap-4">
-              {vagasFiltradas.map((v) => (
-                <VagaCard
-                  key={v.id}
-                  vaga={v}
-                  onOpen={onOpenVaga ? () => onOpenVaga(v.id) : undefined}
-                  canDelete={isWriter && modo}
-                  canClose={isWriter}
-                />
-              ))}
-            </div>
+            {viewMode === "cards" && (
+              <div className="grid md:grid-cols-2 gap-4">
+                {vagasFiltradas.map((v) => (
+                  <VagaCard
+                    key={v.id}
+                    vaga={v}
+                    onOpen={onOpenVaga ? () => onOpenVaga(v.id) : undefined}
+                    canDelete={isWriter && modo}
+                    canClose={isWriter}
+                  />
+                ))}
+              </div>
+            )}
+
+            {viewMode === "compacta" && (
+              <div className="rounded-xl border border-border bg-card divide-y divide-border">
+                {vagasFiltradas.map((v) => {
+                  const at = ativos(v.candidatos);
+                  const total = v.candidatos.length;
+                  const sla = slaStatus(v);
+                  const dias = diasEmAberto(v);
+                  return (
+                    <button
+                      key={v.id}
+                      onClick={() => onOpenVaga?.(v.id)}
+                      className="w-full text-left px-4 py-3 hover:bg-muted/40 transition grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-medium truncate">{v.nome}</span>
+                          <CritBadge v={v.cfg.criticidade} />
+                          <SlaBadge status={sla} />
+                        </div>
+                        <div className="text-xs text-muted-foreground truncate">
+                          {v.area} · {nomeResponsavel(v, profiles)} {dias != null && sla !== "encerrada" && `· ${dias}d aberta`}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4 text-xs tabular-nums shrink-0">
+                        <span><b className="text-foreground">{total}</b> map.</span>
+                        <span className="text-success"><b>{at}</b> andam.</span>
+                        <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {viewMode === "tabela" && (
+              <div className="rounded-xl border border-border bg-card overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-2.5 text-left">Vaga</th>
+                      <th className="px-4 py-2.5 text-left">Área</th>
+                      <th className="px-4 py-2.5 text-left">Responsável</th>
+                      <th className="px-4 py-2.5 text-left">Criticidade</th>
+                      <th className="px-4 py-2.5 text-right">Map.</th>
+                      <th className="px-4 py-2.5 text-right">Andam.</th>
+                      <th className="px-4 py-2.5 text-right">Desc.</th>
+                      <th className="px-4 py-2.5 text-left">SLA</th>
+                      <th className="px-4 py-2.5"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {vagasFiltradas.map((v) => {
+                      const sla = slaStatus(v);
+                      const dias = diasEmAberto(v);
+                      return (
+                        <tr
+                          key={v.id}
+                          onClick={() => onOpenVaga?.(v.id)}
+                          className="border-t border-border cursor-pointer hover:bg-muted/30"
+                        >
+                          <td className="px-4 py-2.5 font-medium">{v.nome}</td>
+                          <td className="px-4 py-2.5 text-muted-foreground">{v.area}</td>
+                          <td className="px-4 py-2.5 text-muted-foreground">{nomeResponsavel(v, profiles)}</td>
+                          <td className="px-4 py-2.5"><CritBadge v={v.cfg.criticidade} /></td>
+                          <td className="px-4 py-2.5 text-right tabular-nums">{v.candidatos.length}</td>
+                          <td className="px-4 py-2.5 text-right tabular-nums text-success font-semibold">{ativos(v.candidatos)}</td>
+                          <td className="px-4 py-2.5 text-right tabular-nums">{descartados(v.candidatos)}</td>
+                          <td className="px-4 py-2.5">
+                            <div className="flex items-center gap-1.5">
+                              <SlaBadge status={sla} />
+                              {dias != null && sla !== "encerrada" && <span className="text-[11px] text-muted-foreground">{dias}d</span>}
+                            </div>
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground inline" />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </>
       )}
 
       <NovaVagaDialog open={openNova} onClose={() => setOpenNova(false)} />
     </div>
+  );
+}
+
+function FilterChip({ label, onClear }: { label: string; onClear: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2.5 py-0.5 text-[11px] font-medium">
+      {label}
+      <button onClick={onClear} className="hover:bg-primary/20 rounded-full p-0.5" title="Remover filtro">
+        <X className="h-2.5 w-2.5" />
+      </button>
+    </span>
   );
 }
 
