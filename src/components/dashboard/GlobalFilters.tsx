@@ -62,6 +62,23 @@ export function GlobalFilters({ vagasAcessiveis }: { vagasAcessiveis: Vaga[] }) 
           </div>
         )}
 
+        <div className="flex items-center gap-1 flex-wrap" role="group" aria-label="Situação da vaga">
+          <span className="text-muted-foreground uppercase tracking-wider text-[10px] mr-1">Situação</span>
+          {situacoes.map((s) => {
+            const active = situacao === s.id;
+            return (
+              <button
+                key={s.id}
+                onClick={() => setSituacao(s.id)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${active ? "bg-primary text-primary-foreground" : "border border-input text-foreground hover:bg-muted"}`}
+              >
+                {s.label}
+                <span className={`tabular-nums text-[10px] rounded-full px-1.5 ${active ? "bg-primary-foreground/20" : "bg-muted-foreground/10 text-muted-foreground"}`}>{s.count}</span>
+              </button>
+            );
+          })}
+        </div>
+
         <div className="ml-auto flex items-center gap-2">
           {isWriter && (
             <button
