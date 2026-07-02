@@ -126,11 +126,13 @@ export function MapeamentoGeral({ vagas, onOpenVaga }: { vagas: Vaga[]; onOpenVa
   function exportar() {
     const data = filtradas.map((r) => ({
       Vaga: r.vagaNome, Responsavel: r.responsavel, Nome: r.cand.nome ?? "",
-      Status: r.cand.status ?? "", Etapa: r.cand.etapa ?? "",
-      Cargo: r.cand.cargo_atual ?? "", Empresa: r.cand.empresa_atual ?? "",
+      Status: r.cand.status ?? "",
       Telefone: r.cand.telefone ?? "", Email: r.cand.email ?? "",
       LinkedIn: r.cand.linkedin ?? "", Pretensao: r.cand.pretensao ?? "",
-      Motivo: r.cand.motivo ?? "", Observacoes: r.cand.observacoes ?? "",
+      Motivo: r.cand.motivo ?? "",
+      "Data Entrevista RH": r.cand.data_entrevista_rh ?? "",
+      "Data Entrevista Gestão": r.cand.data_entrevista_gestao ?? "",
+      Observacoes: r.cand.observacoes ?? "",
     }));
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
