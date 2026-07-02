@@ -12,14 +12,22 @@ import { EditableCard, CardEditDialog, FieldRow, RowsEditor } from "./EditableCa
 import { BaseMapeamento } from "./BaseMapeamento";
 import { ResponsavelSelect } from "./ResponsavelSelect";
 
+import { EncerrarVagaDialog, SlaBadge } from "./EncerrarVagaDialog";
+import { slaStatus, diasEmAberto } from "@/lib/vagas-data";
+import { XCircle } from "lucide-react";
+
 export function VagaDetail({ vaga }: { vaga: Vaga }) {
-  const { isRecruiter, isAdmin } = useAuth();
-  const lockResponsavel = isRecruiter && !isAdmin;
+  const { isRecruiter, isAdmin, userId, isWriter } = useAuth();
+  const ownsVaga = !isRecruiter || vaga.responsavelUserId === userId;
+  const lockResponsavel = isRecruiter && !isAdmin && !ownsVaga;
+  const canWrite = isWriter && (isAdmin || ownsVaga);
   const setCfg = useVagasStore((s) => s.setCfg);
   const setMeta = useVagasStore((s) => s.setVagaMeta);
   const setResponsavel = useVagasStore((s) => s.setResponsavel);
   const setOverrides = useVagasStore((s) => s.setOverrides);
   const removeVaga = useVagasStore((s) => s.removeVaga);
+  const setVagaDates = useVagasStore((s) => s.setVagaDates);
+
 
   const total = vaga.candidatos.length;
   const stByStatus = contarPorStatus(vaga.candidatos);
