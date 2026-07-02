@@ -57,7 +57,7 @@ function MiniKpi({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function KpiBox({ label, value, tone }: { label: string; value: React.ReactNode; tone?: "success" | "danger" | "warn" | "info" }) {
+function KpiBox({ label, value, tone, context }: { label: string; value: React.ReactNode; tone?: "success" | "danger" | "warn" | "info"; context?: string }) {
   const color =
     tone === "success" ? "text-success"
     : tone === "danger" ? "text-danger"
@@ -74,9 +74,59 @@ function KpiBox({ label, value, tone }: { label: string; value: React.ReactNode;
     <div className={`relative overflow-hidden rounded-lg border border-border bg-card px-4 py-3.5 shadow-sm transition-colors hover:border-foreground/20 before:absolute before:left-0 before:top-0 before:h-full before:w-[3px] ${accent}`}>
       <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
       <div className={`mt-1.5 text-2xl font-bold tabular-nums leading-none ${color}`}>{value}</div>
+      {context && <div className="mt-1.5 text-[10px] text-muted-foreground leading-tight">{context}</div>}
     </div>
   );
 }
+
+type GroupTone = "vagas" | "candidatos" | "performance";
+const GROUP_STYLES: Record<GroupTone, { header: string; ring: string; iconBg: string; iconFg: string; title: string; bg: string }> = {
+  vagas: {
+    header: "text-indigo-700 dark:text-indigo-300",
+    ring: "border-indigo-200 dark:border-indigo-900/60",
+    iconBg: "bg-indigo-100 dark:bg-indigo-950/60",
+    iconFg: "text-indigo-600 dark:text-indigo-300",
+    title: "Indicadores de Vagas",
+    bg: "bg-indigo-50/40 dark:bg-indigo-950/10",
+  },
+  candidatos: {
+    header: "text-emerald-700 dark:text-emerald-300",
+    ring: "border-emerald-200 dark:border-emerald-900/60",
+    iconBg: "bg-emerald-100 dark:bg-emerald-950/60",
+    iconFg: "text-emerald-600 dark:text-emerald-300",
+    title: "Indicadores de Candidatos",
+    bg: "bg-emerald-50/40 dark:bg-emerald-950/10",
+  },
+  performance: {
+    header: "text-amber-700 dark:text-amber-300",
+    ring: "border-amber-200 dark:border-amber-900/60",
+    iconBg: "bg-amber-100 dark:bg-amber-950/60",
+    iconFg: "text-amber-600 dark:text-amber-300",
+    title: "Indicadores Financeiros e de Conversão",
+    bg: "bg-amber-50/40 dark:bg-amber-950/10",
+  },
+};
+
+function KpiGroup({
+  tone, icon: Icon, subtitle, children,
+}: { tone: GroupTone; icon: React.ComponentType<{ className?: string }>; subtitle?: string; children: React.ReactNode }) {
+  const s = GROUP_STYLES[tone];
+  return (
+    <div className={`rounded-xl border ${s.ring} ${s.bg} p-4`}>
+      <div className="mb-3 flex items-center gap-2.5">
+        <div className={`inline-flex h-7 w-7 items-center justify-center rounded-md ${s.iconBg}`}>
+          <Icon className={`h-4 w-4 ${s.iconFg}`} />
+        </div>
+        <div className="min-w-0">
+          <div className={`text-[11px] font-bold uppercase tracking-[0.14em] ${s.header}`}>{s.title}</div>
+          {subtitle && <div className="text-[10px] text-muted-foreground leading-tight">{subtitle}</div>}
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 
 function CritBadge({ v }: { v: string }) {
   const map: Record<string, string> = {
