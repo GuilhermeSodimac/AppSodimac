@@ -241,64 +241,50 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
         </TabsList>
 
         <TabsContent value="resumo" className="space-y-8 mt-4">
-          {/* BLOCO 2 — Indicadores principais */}
-          <EditableCard
-            onOpenEditor={() => { setKpiDraft(k); setOpenKpis(true); }}
-            title="Editar indicadores"
-          >
-            <div className="rounded-xl border border-border bg-card p-5">
-              <div className="mb-3 flex items-baseline justify-between">
-                <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-foreground">Indicadores Principais</h3>
-                <span className="text-[10px] text-muted-foreground">Snapshot da vaga</span>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                <Kpi label="Mapeados" value={k.mapeados} tone="navy" />
-                <Kpi label="Em andamento" value={k.andamento} tone="success" hint="Agendar + Entrevistas + Pendente" />
-                <Kpi label="Descartados" value={k.descartados} tone="danger" hint="Sem interesse, reprovado, fora do perfil" />
-                <Kpi label="Sem retorno" value={k.semRetorno} tone="warn" />
-                <Kpi label="Pretensão mediana" value={k.pretensaoMediana} tone="info" hint={pret ? `${pret.n} infos` : "Sem dados"} />
-                <Kpi label="Conversão p/ entrevista" value={k.conversao} tone={riscoTone} />
-              </div>
+          {/* BLOCO 2 — Indicadores principais (somente leitura, calculados) */}
+          <div className="rounded-xl border border-border bg-card p-5">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-foreground">Indicadores Principais</h3>
+              <span className="text-[10px] text-muted-foreground">Calculado automaticamente a partir do Mapeamento</span>
             </div>
-          </EditableCard>
-
-          {/* BLOCO 3 + 4 — Funil e Motivos lado a lado */}
-          <div className="grid lg:grid-cols-2 gap-6">
-            <EditableCard
-              onOpenEditor={() => { setFunilDraft(funilData); setOpenFunil(true); }}
-              title="Editar funil"
-            >
-              <div className="card-elev p-6 pr-12 h-full">
-                <div className="flex items-baseline justify-between mb-1">
-                  <h3 className="text-base font-semibold">Funil do processo</h3>
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Onde estão os candidatos</span>
-                </div>
-                <p className="text-xs text-muted-foreground mb-4">
-                  Distribuição real dos candidatos por etapa — identifique gargalos.
-                </p>
-                {funilData.length ? <Funnel data={funilData} /> : <Empty />}
-              </div>
-            </EditableCard>
-            <EditableCard
-              onOpenEditor={() => { setMotivosDraft(motivosData); setOpenMotivos(true); }}
-              title="Editar motivos"
-            >
-              <div className="card-elev p-6 pr-12 h-full">
-                <div className="flex items-baseline justify-between mb-1">
-                  <h3 className="text-base font-semibold">Motivos de Descarte / Não Avanço</h3>
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Por que estamos perdendo</span>
-                </div>
-                <p className="text-xs text-muted-foreground mb-4">
-                  Principais motivos ordenados por recorrência.
-                </p>
-                {motivosData.length ? (
-                  <BarChart data={motivosData} colorVar="--color-accent" />
-                ) : (
-                  <Empty />
-                )}
-              </div>
-            </EditableCard>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+              <Kpi label="Mapeados" value={k.mapeados} tone="navy" />
+              <Kpi label="Em andamento" value={k.andamento} tone="success" hint="Agendar + Entrevistas + Pendente" />
+              <Kpi label="Descartados" value={k.descartados} tone="danger" hint="Sem interesse, reprovado, fora do perfil" />
+              <Kpi label="Sem retorno" value={k.semRetorno} tone="warn" />
+              <Kpi label="Pretensão mediana" value={k.pretensaoMediana} tone="info" hint={pret ? `${pret.n} infos` : "Sem dados"} />
+              <Kpi label="Conversão p/ entrevista" value={k.conversao} tone={riscoTone} />
+            </div>
           </div>
+
+          {/* BLOCO 3 + 4 — Funil e Motivos lado a lado (somente leitura) */}
+          <div className="grid lg:grid-cols-2 gap-6">
+            <div className="card-elev p-6 h-full">
+              <div className="flex items-baseline justify-between mb-1">
+                <h3 className="text-base font-semibold">Funil do processo</h3>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Onde estão os candidatos</span>
+              </div>
+              <p className="text-xs text-muted-foreground mb-4">
+                Distribuição real dos candidatos por etapa — identifique gargalos.
+              </p>
+              {funilData.length ? <Funnel data={funilData} /> : <Empty />}
+            </div>
+            <div className="card-elev p-6 h-full">
+              <div className="flex items-baseline justify-between mb-1">
+                <h3 className="text-base font-semibold">Motivos de Descarte / Não Avanço</h3>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Por que estamos perdendo</span>
+              </div>
+              <p className="text-xs text-muted-foreground mb-4">
+                Principais motivos ordenados por recorrência.
+              </p>
+              {motivosData.length ? (
+                <BarChart data={motivosData} colorVar="--color-accent" />
+              ) : (
+                <Empty />
+              )}
+            </div>
+          </div>
+
 
           {/* BLOCO 5 — Contexto e Observações (unificado) */}
           <Section
