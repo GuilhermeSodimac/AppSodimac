@@ -48,7 +48,6 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
   const setResponsavel = useVagasStore((s) => s.setResponsavel);
   const addResponsavelSecundario = useVagasStore((s) => s.addResponsavelSecundario);
   const removeResponsavelSecundario = useVagasStore((s) => s.removeResponsavelSecundario);
-  const setOverrides = useVagasStore((s) => s.setOverrides);
   const removeVaga = useVagasStore((s) => s.removeVaga);
   const setVagaDates = useVagasStore((s) => s.setVagaDates);
 
@@ -61,26 +60,23 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
   const at = ativos(vaga.candidatos);
   const desc = descartados(vaga.candidatos);
   const cfg = vaga.cfg;
-  const ov = vaga.overrides ?? {};
 
-  // KPIs (com overrides)
-  const kpiOv = ov.kpis ?? {};
+  // Indicadores — sempre calculados a partir do Mapeamento (somente leitura)
   const k = {
-    mapeados: kpiOv.mapeados ?? String(total),
-    andamento: kpiOv.andamento ?? String(at),
-    descartados: kpiOv.descartados ?? String(desc),
-    semRetorno: kpiOv.semRetorno ?? String(semRetorno(vaga.candidatos)),
-    pretensaoMediana: kpiOv.pretensaoMediana ?? (pret ? formatBRLCompact(pret.mediana) : "—"),
-    conversao: kpiOv.conversao ?? (total ? `${((at / total) * 100).toFixed(1)}%` : "—"),
+    mapeados: String(total),
+    andamento: String(at),
+    descartados: String(desc),
+    semRetorno: String(semRetorno(vaga.candidatos)),
+    pretensaoMediana: pret ? formatBRLCompact(pret.mediana) : "—",
+    conversao: total ? `${((at / total) * 100).toFixed(1)}%` : "—",
   };
 
-  const funilCalc: ChartRow[] = FUNIL_ORDEM.map((label): ChartRow | null => {
+  const funilData: ChartRow[] = FUNIL_ORDEM.map((label): ChartRow | null => {
     if (label === "Mapeados") return { label: "Mapeados", value: total };
     const f = stByStatus.find((s) => s.status === label);
     return f ? { label: label as string, value: f.total } : null;
   }).filter((x): x is ChartRow => x !== null && x.value > 0);
-  const funilData = ov.funil ?? funilCalc;
-  const motivosData = ov.motivos ?? motivosCalc;
+  const motivosData = motivosCalc;
 
   const riscoTone =
     cfg.risco === "Crítico"
