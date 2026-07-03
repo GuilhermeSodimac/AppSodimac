@@ -9,31 +9,30 @@ import {
   KanbanSquare,
   Table2,
 } from "lucide-react";
+import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useVagasStore, type Vaga } from "@/lib/vagas-store";
 import { useFilters, normalizaResponsavel } from "@/lib/filter-store";
 import { ativos } from "@/lib/vagas-data";
 
-export type ViewKey =
-  | { kind: "exec" }
-  | { kind: "vagas" }
-  | { kind: "vaga"; id: string }
-  | { kind: "mapeamento" }
-  | { kind: "kanban" }
-  | { kind: "importacao" }
-  | { kind: "admin" }
-  | { kind: "config" };
+type NavPath =
+  | "/gestao-de-vagas"
+  | "/kanban-de-vagas"
+  | "/mapeamento-geral"
+  | "/importacao"
+  | "/administracao"
+  | "/parametros-do-sistema";
 
 const NAV: {
-  id: ViewKey["kind"];
+  to: NavPath;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: "vagas", label: "Gestão de Vagas", icon: LayoutDashboard },
-  { id: "kanban", label: "Kanban de Vagas", icon: KanbanSquare },
-  { id: "mapeamento", label: "Mapeamento Geral", icon: Table2 },
-  { id: "importacao", label: "Importação", icon: Upload },
-  { id: "admin", label: "Administração", icon: Users },
-  { id: "config", label: "Parâmetros do Sistema", icon: Settings },
+  { to: "/gestao-de-vagas", label: "Gestão de Vagas", icon: LayoutDashboard },
+  { to: "/kanban-de-vagas", label: "Kanban de Vagas", icon: KanbanSquare },
+  { to: "/mapeamento-geral", label: "Mapeamento Geral", icon: Table2 },
+  { to: "/importacao", label: "Importação", icon: Upload },
+  { to: "/administracao", label: "Administração", icon: Users },
+  { to: "/parametros-do-sistema", label: "Parâmetros do Sistema", icon: Settings },
 ];
 
 function critTone(c: string) {
@@ -43,33 +42,26 @@ function critTone(c: string) {
   return "bg-muted-foreground/40";
 }
 
-export function AppSidebar({
-  view,
-  onChange,
-  vagasFiltradas,
-}: {
-  view: ViewKey;
-  onChange: (v: ViewKey) => void;
-  vagasFiltradas: Vaga[];
-}) {
+export function AppSidebar({ vagasFiltradas }: { vagasFiltradas: Vaga[] }) {
   const allVagas = useVagasStore((s) => s.vagas);
   const responsavel = useFilters((s) => s.responsavelRH);
   const [busca, setBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState<string>("todos");
+  const navigate = useNavigate();
+
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const vagaMatch = pathname.match(/^\/vaga\/(.+)$/);
+  const activeVagaId = vagaMatch ? decodeURIComponent(vagaMatch[1]) : null;
 
   const listaVagas = useMemo(() => {
-    const source = vagasFiltradas;
     const term = busca.trim().toLowerCase();
-    return source.filter((v) => {
+    return vagasFiltradas.filter((v) => {
       if (term && !v.nome.toLowerCase().includes(term) && !v.area.toLowerCase().includes(term))
         return false;
       if (filtroStatus !== "todos" && v.cfg.criticidade !== filtroStatus) return false;
       return true;
     });
   }, [vagasFiltradas, busca, filtroStatus]);
-
-  const activeKind = view.kind;
-  const activeVagaId = view.kind === "vaga" ? view.id : null;
 
   return (
     <aside className="hidden md:flex md:flex-col w-72 shrink-0 border-r border-border bg-card h-screen sticky top-0">
@@ -86,16 +78,16 @@ export function AppSidebar({
       <nav className="px-3 py-3 space-y-0.5">
         {NAV.map((n) => {
           const Icon = n.icon;
-          const active = activeKind === n.id;
+          const active = pathname === n.to || (n.to === "/gestao-de-vagas" && !!vagaMatch);
           return (
-            <button
-              key={n.id}
-              onClick={() => onChange({ kind: n.id } as ViewKey)}
+            <Link
+              key={n.to}
+              to={n.to}
               className={`w-full flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${active ? "bg-primary text-primary-foreground" : "text-foreground/80 hover:bg-muted"}`}
             >
               <Icon className="h-4 w-4" />
               {n.label}
-            </button>
+            </Link>
           );
         })}
       </nav>
@@ -137,10 +129,11 @@ export function AppSidebar({
           const at = ativos(v.candidatos);
           const active = v.id === activeVagaId;
           return (
-            <button
+            <Link
               key={v.id}
-              onClick={() => onChange({ kind: "vaga", id: v.id })}
-              className={`w-full text-left rounded-md border p-2.5 transition ${active ? "border-primary bg-primary/5" : "border-border hover:border-primary/40 hover:bg-muted/50"}`}
+              to="/vaga/$id"
+              params={{ id: v.id }}
+              className={`w-full text-left rounded-md border p-2.5 transition block ${active ? "border-primary bg-primary/5" : "border-border hover:border-primary/40 hover:bg-muted/50"}`}
             >
               <div className="flex items-start gap-2">
                 <span className={`mt-1 h-2 w-2 rounded-full ${critTone(v.cfg.criticidade)}`} />
@@ -157,7 +150,7 @@ export function AppSidebar({
                 </div>
                 <ChevronRight className="h-3.5 w-3.5 text-muted-foreground mt-1" />
               </div>
-            </button>
+            </Link>
           );
         })}
         {!listaVagas.length && (
@@ -169,7 +162,7 @@ export function AppSidebar({
 
       <div className="border-t border-border p-3">
         <button
-          onClick={() => onChange({ kind: "admin" })}
+          onClick={() => navigate({ to: "/administracao" })}
           className="w-full flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
         >
           <Settings className="h-3.5 w-3.5" /> Configurações & Usuários
