@@ -114,10 +114,6 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
     vaga.statusVaga === "Congelada" ||
     vaga.statusVaga === "Cancelada";
 
-  // local draft for funil/motivos so user can cancel
-  const [funilDraft, setFunilDraft] = useState<ChartRow[]>(funilData);
-  const [motivosDraft, setMotivosDraft] = useState<ChartRow[]>(motivosData);
-  const [kpiDraft, setKpiDraft] = useState(k);
 
   return (
     <div className="space-y-8">
