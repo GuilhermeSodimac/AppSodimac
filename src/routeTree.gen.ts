@@ -10,11 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppParametrosDoSistemaRouteImport } from './routes/_app.parametros-do-sistema'
+import { Route as AppMapeamentoGeralRouteImport } from './routes/_app.mapeamento-geral'
+import { Route as AppKanbanDeVagasRouteImport } from './routes/_app.kanban-de-vagas'
+import { Route as AppImportacaoRouteImport } from './routes/_app.importacao'
+import { Route as AppGestaoDeVagasRouteImport } from './routes/_app.gestao-de-vagas'
+import { Route as AppAdministracaoRouteImport } from './routes/_app.administracao'
+import { Route as AppVagaIdRouteImport } from './routes/_app.vaga.$id'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -22,30 +34,117 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppParametrosDoSistemaRoute = AppParametrosDoSistemaRouteImport.update({
+  id: '/parametros-do-sistema',
+  path: '/parametros-do-sistema',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMapeamentoGeralRoute = AppMapeamentoGeralRouteImport.update({
+  id: '/mapeamento-geral',
+  path: '/mapeamento-geral',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKanbanDeVagasRoute = AppKanbanDeVagasRouteImport.update({
+  id: '/kanban-de-vagas',
+  path: '/kanban-de-vagas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppImportacaoRoute = AppImportacaoRouteImport.update({
+  id: '/importacao',
+  path: '/importacao',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGestaoDeVagasRoute = AppGestaoDeVagasRouteImport.update({
+  id: '/gestao-de-vagas',
+  path: '/gestao-de-vagas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdministracaoRoute = AppAdministracaoRouteImport.update({
+  id: '/administracao',
+  path: '/administracao',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppVagaIdRoute = AppVagaIdRouteImport.update({
+  id: '/vaga/$id',
+  path: '/vaga/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/administracao': typeof AppAdministracaoRoute
+  '/gestao-de-vagas': typeof AppGestaoDeVagasRoute
+  '/importacao': typeof AppImportacaoRoute
+  '/kanban-de-vagas': typeof AppKanbanDeVagasRoute
+  '/mapeamento-geral': typeof AppMapeamentoGeralRoute
+  '/parametros-do-sistema': typeof AppParametrosDoSistemaRoute
+  '/vaga/$id': typeof AppVagaIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/administracao': typeof AppAdministracaoRoute
+  '/gestao-de-vagas': typeof AppGestaoDeVagasRoute
+  '/importacao': typeof AppImportacaoRoute
+  '/kanban-de-vagas': typeof AppKanbanDeVagasRoute
+  '/mapeamento-geral': typeof AppMapeamentoGeralRoute
+  '/parametros-do-sistema': typeof AppParametrosDoSistemaRoute
+  '/vaga/$id': typeof AppVagaIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_app/administracao': typeof AppAdministracaoRoute
+  '/_app/gestao-de-vagas': typeof AppGestaoDeVagasRoute
+  '/_app/importacao': typeof AppImportacaoRoute
+  '/_app/kanban-de-vagas': typeof AppKanbanDeVagasRoute
+  '/_app/mapeamento-geral': typeof AppMapeamentoGeralRoute
+  '/_app/parametros-do-sistema': typeof AppParametrosDoSistemaRoute
+  '/_app/vaga/$id': typeof AppVagaIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/administracao'
+    | '/gestao-de-vagas'
+    | '/importacao'
+    | '/kanban-de-vagas'
+    | '/mapeamento-geral'
+    | '/parametros-do-sistema'
+    | '/vaga/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth'
-  id: '__root__' | '/' | '/auth'
+  to:
+    | '/'
+    | '/auth'
+    | '/administracao'
+    | '/gestao-de-vagas'
+    | '/importacao'
+    | '/kanban-de-vagas'
+    | '/mapeamento-geral'
+    | '/parametros-do-sistema'
+    | '/vaga/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/auth'
+    | '/_app/administracao'
+    | '/_app/gestao-de-vagas'
+    | '/_app/importacao'
+    | '/_app/kanban-de-vagas'
+    | '/_app/mapeamento-geral'
+    | '/_app/parametros-do-sistema'
+    | '/_app/vaga/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRoute
 }
 
@@ -58,6 +157,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -65,11 +171,83 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/parametros-do-sistema': {
+      id: '/_app/parametros-do-sistema'
+      path: '/parametros-do-sistema'
+      fullPath: '/parametros-do-sistema'
+      preLoaderRoute: typeof AppParametrosDoSistemaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mapeamento-geral': {
+      id: '/_app/mapeamento-geral'
+      path: '/mapeamento-geral'
+      fullPath: '/mapeamento-geral'
+      preLoaderRoute: typeof AppMapeamentoGeralRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kanban-de-vagas': {
+      id: '/_app/kanban-de-vagas'
+      path: '/kanban-de-vagas'
+      fullPath: '/kanban-de-vagas'
+      preLoaderRoute: typeof AppKanbanDeVagasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/importacao': {
+      id: '/_app/importacao'
+      path: '/importacao'
+      fullPath: '/importacao'
+      preLoaderRoute: typeof AppImportacaoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/gestao-de-vagas': {
+      id: '/_app/gestao-de-vagas'
+      path: '/gestao-de-vagas'
+      fullPath: '/gestao-de-vagas'
+      preLoaderRoute: typeof AppGestaoDeVagasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/administracao': {
+      id: '/_app/administracao'
+      path: '/administracao'
+      fullPath: '/administracao'
+      preLoaderRoute: typeof AppAdministracaoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/vaga/$id': {
+      id: '/_app/vaga/$id'
+      path: '/vaga/$id'
+      fullPath: '/vaga/$id'
+      preLoaderRoute: typeof AppVagaIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
+interface AppRouteChildren {
+  AppAdministracaoRoute: typeof AppAdministracaoRoute
+  AppGestaoDeVagasRoute: typeof AppGestaoDeVagasRoute
+  AppImportacaoRoute: typeof AppImportacaoRoute
+  AppKanbanDeVagasRoute: typeof AppKanbanDeVagasRoute
+  AppMapeamentoGeralRoute: typeof AppMapeamentoGeralRoute
+  AppParametrosDoSistemaRoute: typeof AppParametrosDoSistemaRoute
+  AppVagaIdRoute: typeof AppVagaIdRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAdministracaoRoute: AppAdministracaoRoute,
+  AppGestaoDeVagasRoute: AppGestaoDeVagasRoute,
+  AppImportacaoRoute: AppImportacaoRoute,
+  AppKanbanDeVagasRoute: AppKanbanDeVagasRoute,
+  AppMapeamentoGeralRoute: AppMapeamentoGeralRoute,
+  AppParametrosDoSistemaRoute: AppParametrosDoSistemaRoute,
+  AppVagaIdRoute: AppVagaIdRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
