@@ -89,9 +89,6 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
 
   // dialogs
   const [openHeader, setOpenHeader] = useState(false);
-  const [openKpis, setOpenKpis] = useState(false);
-  const [openFunil, setOpenFunil] = useState(false);
-  const [openMotivos, setOpenMotivos] = useState(false);
   const [openCenario, setOpenCenario] = useState(false);
   const [openPontos, setOpenPontos] = useState(false);
   const [openEncerrar, setOpenEncerrar] = useState(false);
