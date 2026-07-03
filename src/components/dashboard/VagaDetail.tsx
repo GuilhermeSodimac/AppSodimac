@@ -405,67 +405,6 @@ export function VagaDetail({ vaga }: { vaga: Vaga }) {
         />
       </CardEditDialog>
 
-
-      <CardEditDialog
-        open={openKpis}
-        onOpenChange={setOpenKpis}
-        title="Editar indicadores"
-        onSave={() => setOverrides(vaga.id, { kpis: kpiDraft })}
-      >
-        <p className="text-xs text-muted-foreground">
-          Os valores aqui sobrescrevem os calculados a partir da planilha. Apague o campo e salve
-          para voltar ao calculado.
-        </p>
-        <FieldRow
-          label="Mapeados"
-          value={kpiDraft.mapeados}
-          onChange={(v) => setKpiDraft({ ...kpiDraft, mapeados: v })}
-        />
-        <FieldRow
-          label="Em andamento"
-          value={kpiDraft.andamento}
-          onChange={(v) => setKpiDraft({ ...kpiDraft, andamento: v })}
-        />
-        <FieldRow
-          label="Descartados"
-          value={kpiDraft.descartados}
-          onChange={(v) => setKpiDraft({ ...kpiDraft, descartados: v })}
-        />
-        <FieldRow
-          label="Sem retorno"
-          value={kpiDraft.semRetorno}
-          onChange={(v) => setKpiDraft({ ...kpiDraft, semRetorno: v })}
-        />
-        <FieldRow
-          label="Pretensão mediana"
-          value={kpiDraft.pretensaoMediana}
-          onChange={(v) => setKpiDraft({ ...kpiDraft, pretensaoMediana: v })}
-        />
-        <FieldRow
-          label="Conversão p/ entrevista"
-          value={kpiDraft.conversao}
-          onChange={(v) => setKpiDraft({ ...kpiDraft, conversao: v })}
-        />
-      </CardEditDialog>
-
-      <CardEditDialog
-        open={openFunil}
-        onOpenChange={setOpenFunil}
-        title="Editar funil do processo"
-        onSave={() => setOverrides(vaga.id, { funil: funilDraft })}
-      >
-        <RowsEditor rows={funilDraft} setRows={setFunilDraft} />
-      </CardEditDialog>
-
-      <CardEditDialog
-        open={openMotivos}
-        onOpenChange={setOpenMotivos}
-        title="Editar principais motivos"
-        onSave={() => setOverrides(vaga.id, { motivos: motivosDraft })}
-      >
-        <RowsEditor rows={motivosDraft} setRows={setMotivosDraft} />
-      </CardEditDialog>
-
       <CardEditDialog open={openCenario} onOpenChange={setOpenCenario} title="Editar Cenário Atual">
         <textarea
           value={cfg.cenario}
